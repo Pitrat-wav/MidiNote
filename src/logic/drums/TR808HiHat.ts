@@ -3,8 +3,17 @@ import { applyPitchDrift, applyVariance } from '../DrumUtils'
 
 export class TR808HiHat {
     private frequencies = [205.3, 304.4, 369.6, 522.7, 800, 540];
+    private activeGains: Set<Tone.Gain> = new Set();
 
     constructor(private destination: Tone.ToneAudioNode) { }
+
+    stop(time: number) {
+        this.activeGains.forEach(gain => {
+            gain.gain.cancelScheduledValues(time);
+            gain.gain.exponentialRampToValueAtTime(0.001, time + 0.02);
+        });
+        this.activeGains.clear();
+    }
 
     trigger(time: number, isOpen: boolean, pitch: number, decay: number, velocity: number = 0.8) {
         // Create nodes
@@ -50,6 +59,8 @@ export class TR808HiHat {
         envGain.gain.setValueAtTime(velocity, time);
         envGain.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
+        this.activeGains.add(envGain);
+
         // Scheduling
         oscillators.forEach(osc => {
             osc.start(time).stop(time + decayTime);
@@ -64,6 +75,7 @@ export class TR808HiHat {
             bpf2.dispose();
             envGain.dispose();
             hpf.dispose();
+            this.activeGains.delete(envGain);
         };
     }
 }

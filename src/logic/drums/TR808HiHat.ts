@@ -48,7 +48,8 @@ export class TR808HiHat {
         const decayTime = applyVariance(decayBase, 0.02);
 
         // VCA Envelope
-        envGain.gain.setValueAtTime(velocity, time);
+        const startGain = Math.max(0.001, velocity);
+        envGain.gain.setValueAtTime(startGain, time);
         envGain.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(envGain);

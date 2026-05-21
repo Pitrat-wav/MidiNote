@@ -50,8 +50,8 @@ export class TR909Snare {
         postShaperGain.connect(tonalGain);
         tonalGain.connect(this.destination);
 
-        // Pitch Sweep: ~320Hz to ~160Hz over 30ms (as per research spec)
-        const sweepTime = 0.03;
+        // Pitch Sweep: ~320Hz to ~160Hz over 25ms (research: 20-30ms)
+        const sweepTime = 0.025;
         const startFreq1 = toneDrift1 * 2;
         const startFreq2 = toneDrift2 * 2;
 
@@ -60,7 +60,8 @@ export class TR909Snare {
         osc2.frequency.setValueAtTime(startFreq2, time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
-        tonalGain.gain.setValueAtTime(velocity, time);
+        const tonalGainValue = Math.max(0.001, velocity);
+        tonalGain.gain.setValueAtTime(tonalGainValue, time);
         tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Snappy Layer
@@ -76,7 +77,8 @@ export class TR909Snare {
         lpf.connect(noiseGain);
         noiseGain.connect(this.destination);
 
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        const noiseGainValue = Math.max(0.001, velocity * 0.7);
+        noiseGain.gain.setValueAtTime(noiseGainValue, time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
         osc1.start(time).stop(time + vcaDecay);

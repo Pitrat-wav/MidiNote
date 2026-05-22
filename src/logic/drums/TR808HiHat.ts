@@ -48,14 +48,15 @@ export class TR808HiHat {
         const decayTime = applyVariance(decayBase, 0.02);
 
         // VCA Envelope
-        envGain.gain.setValueAtTime(velocity, time);
+        envGain.gain.setValueAtTime(Math.max(velocity, 0.001), time);
         envGain.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(envGain);
 
         // Scheduling
         oscillators.forEach(osc => {
-            osc.start(time).stop(time + decayTime);
+            osc.start(time);
+            osc.stop(time + decayTime);
         });
 
         // Disposal - Explicitly clean up all 11-12 nodes to prevent memory leaks

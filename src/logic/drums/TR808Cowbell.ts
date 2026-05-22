@@ -30,13 +30,15 @@ export class TR808Cowbell {
 
         const decayTime = applyVariance(0.1 + decay * 0.4, 0.02);
 
-        vca.gain.setValueAtTime(velocity, time);
+        vca.gain.setValueAtTime(Math.max(velocity, 0.001), time);
         vca.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(vca);
 
-        osc1.start(time).stop(time + decayTime);
-        osc2.start(time).stop(time + decayTime);
+        osc1.start(time);
+        osc1.stop(time + decayTime);
+        osc2.start(time);
+        osc2.stop(time + decayTime);
 
         osc1.onstop = () => {
             osc1.dispose();

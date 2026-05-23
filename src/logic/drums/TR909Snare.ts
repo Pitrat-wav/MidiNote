@@ -13,9 +13,14 @@ export class TR909Snare {
         const bufferSize = sampleRate * 0.5;
         this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
+        // 16-bit maximal-length LFSR (Linear Feedback Shift Register) for authentic 909 digital noise texture
+        // Polynomial: x^16 + x^14 + x^13 + x^11 + 1
+        // Taps for 16-bit: 16, 14, 13, 11 (0-indexed: 15, 13, 12, 10)
+        let lfsr = 0xACE1;
         for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
+            let bit = ((lfsr >> 15) ^ (lfsr >> 13) ^ (lfsr >> 12) ^ (lfsr >> 10)) & 1;
+            lfsr = ((lfsr << 1) | bit) & 0xFFFF;
+            data[i] = (lfsr / 65535) * 2 - 1;
         }
     }
 

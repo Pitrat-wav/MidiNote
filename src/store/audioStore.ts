@@ -3,6 +3,7 @@ import * as Tone from 'tone'
 import { AcidSynth } from '../logic/AcidSynth'
 import { DrumMachine } from '../logic/DrumMachine'
 import { PadSynth } from '../logic/PadSynth'
+import { useDrumStore, DrumParams } from './instrumentStore'
 
 export interface AudioState {
     isInitialized: boolean
@@ -70,6 +71,28 @@ export const useAudioStore = create<AudioState>((set, get) => ({
             drumMachine: drums,
             padSynth: pads
         })
+
+        // Sync initial state from instrument store
+        const drumState = useDrumStore.getState()
+        drums.setKit(drumState.kit)
+        drums.setSaturation(drumState.drive)
+        const instruments: (keyof typeof drumState)[] = ['kick', 'snare', 'hihat', 'hihatOpen', 'clap', 'cowbell']
+        instruments.forEach(id => {
+            const params = drumState[id] as DrumParams
+            if (params && params.pitch !== undefined) {
+                drums.setDrumParams(id as string, params.pitch, params.decay)
+            }
+        })
+
+        // Sync initial volumes
+        const vols = get().volumes
+        drums.outputKick.gain.value = vols.kick
+        drums.outputSnare.gain.value = vols.snare
+        drums.outputHihat.gain.value = vols.hihat
+        drums.outputOpenHat.gain.value = vols.hihatOpen
+        drums.outputClap.gain.value = vols.clap
+        drums.outputCowbell.gain.value = vols.cow
+
         console.log('Аудио-движок и инструменты инициализированы')
     },
 

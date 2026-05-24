@@ -24,11 +24,12 @@ export class TR808Clap {
         const snapCount = 3;
         const snapIntervalBase = 0.01;
         const snapInterval = applyVariance(snapIntervalBase, 0.02);
+        const vcaVelocity = Math.max(0.001, velocity);
 
         for (let i = 0; i < snapCount; i++) {
             const snapTime = time + i * snapInterval;
-            gain.gain.setValueAtTime(velocity, snapTime);
-            gain.gain.exponentialRampToValueAtTime(velocity * 0.1, snapTime + snapInterval * 0.8);
+            gain.gain.setValueAtTime(vcaVelocity, snapTime);
+            gain.gain.exponentialRampToValueAtTime(vcaVelocity * 0.1, snapTime + snapInterval * 0.8);
         }
 
         // Final decay
@@ -36,7 +37,7 @@ export class TR808Clap {
         const decayTimeBase = 0.1 + decay * 0.5;
         const decayTime = applyVariance(decayTimeBase, 0.02);
 
-        gain.gain.setValueAtTime(velocity, finalDecayStart);
+        gain.gain.setValueAtTime(vcaVelocity, finalDecayStart);
         gain.gain.exponentialRampToValueAtTime(0.001, finalDecayStart + decayTime);
 
         noiseSrc.start(time).stop(finalDecayStart + decayTime);

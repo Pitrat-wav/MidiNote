@@ -19,10 +19,11 @@ export class TR808Snare {
         const toneBalance = pitch;
 
         // Micro-randomization using shared utilities
+        // Tonal decay: ~0.2s. Snappy (noise) decay: 0.25s - 0.4s
         const vcaDecay = applyVariance(0.2, 0.02);
         const snappyDecayBase = 0.25 + snappy * 0.15;
         const snappyDecay = applyVariance(snappyDecayBase, 0.02);
-        const noiseFilterFreq = applyVariance(1800, 0.02);
+        const noiseFilterFreq = applyVariance(2000, 0.02);
 
         // 808 Membrane modes: fixed at ~238Hz and ~476Hz according to research
         const oscLow = new Tone.Oscillator(applyPitchDrift(238, 1.0), "sine");
@@ -40,10 +41,11 @@ export class TR808Snare {
 
         // Independent envelopes for maximum authenticity as per research
         // High mode decays faster (approx 75% of low mode decay)
-        gainLow.gain.setValueAtTime(velocity * (1 - toneBalance), time);
+        const vcaVelocity = Math.max(0.001, velocity);
+        gainLow.gain.setValueAtTime(vcaVelocity * (1 - toneBalance), time);
         gainLow.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
-        gainHigh.gain.setValueAtTime(velocity * toneBalance, time);
+        gainHigh.gain.setValueAtTime(vcaVelocity * toneBalance, time);
         gainHigh.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay * 0.75);
 
         // Snappy Layer
@@ -61,7 +63,7 @@ export class TR808Snare {
         noiseFilter.connect(snappyGain);
         snappyGain.connect(this.destination);
 
-        snappyGain.gain.setValueAtTime(velocity * 0.8, time);
+        snappyGain.gain.setValueAtTime(vcaVelocity * 0.8, time);
         snappyGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
         oscLow.start(time).stop(time + vcaDecay);

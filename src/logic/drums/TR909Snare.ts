@@ -6,16 +6,20 @@ export class TR909Snare {
     private bodyCurve: Float32Array;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(15);
+        // Soft Clipping curve from research (amount increased for better 909 crunch)
+        this.bodyCurve = makeDistortionCurve(40);
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.5;
         this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
+        // 16-bit LFSR implementation for authentic 909 "digital" noise crunch
+        // Polynomial: x^16 + x^14 + x^13 + x^11 + 1
+        let lfsr = 0xACE1;
         for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
+            const bit = ((lfsr >> 0) ^ (lfsr >> 2) ^ (lfsr >> 3) ^ (lfsr >> 5)) & 1;
+            lfsr = (lfsr >> 1) | (bit << 15);
+            data[i] = (lfsr & 1) ? 1 : -1;
         }
     }
 

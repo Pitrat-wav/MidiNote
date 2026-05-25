@@ -3,6 +3,7 @@ import * as Tone from 'tone'
 import { AcidSynth } from '../logic/AcidSynth'
 import { DrumMachine } from '../logic/DrumMachine'
 import { PadSynth } from '../logic/PadSynth'
+import { useDrumStore } from './instrumentStore'
 
 export interface AudioState {
     isInitialized: boolean
@@ -62,6 +63,25 @@ export const useAudioStore = create<AudioState>((set, get) => ({
 
         Tone.Transport.bpm.value = get().bpm
         Tone.Transport.swing = get().swing
+
+        // Synchronize DrumMachine with current store state
+        const drumStore = useDrumStore.getState()
+        drums.setKit(drumStore.kit)
+        drums.setSaturation(drumStore.drive)
+
+        const drumIds = ['kick', 'snare', 'hihat', 'hihatOpen', 'clap', 'cowbell'] as const
+        drumIds.forEach(id => {
+            drums.setDrumParams(id, drumStore[id].pitch, drumStore[id].decay)
+        })
+
+        // Synchronize volumes
+        const vols = get().volumes
+        drums.outputKick.gain.value = vols.kick
+        drums.outputSnare.gain.value = vols.snare
+        drums.outputHihat.gain.value = vols.hihat
+        drums.outputOpenHat.gain.value = vols.hihatOpen
+        drums.outputClap.gain.value = vols.clap
+        drums.outputCowbell.gain.value = vols.cow
 
         set({
             isInitialized: true,

@@ -48,10 +48,10 @@ export class TR808Snare {
 
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
-        // High-pass filter (>1800Hz) to prevent phase trap with tonal body
+        // High-pass filter (>2000Hz) to prevent phase trap with tonal body
         // Q = 0.707 (Butterworth)
         const noiseFilter = new Tone.Filter({
-            frequency: noiseFilterFreq,
+            frequency: applyVariance(2000, 0.02),
             type: "highpass",
             Q: 0.707
         });

@@ -20,7 +20,7 @@ export class TR808HiHat {
 
         // Create 6 Square Wave Oscillators (Schmitt Trigger Matrix)
         const oscillators = this.frequencies.map(freq => {
-            const driftedFreq = applyPitchDrift(freq * pitchMultiplier, 2.0); // +/- 2Hz drift for hats
+            const driftedFreq = applyPitchDrift(freq * pitchMultiplier, 2.0); // +/- 2Hz drift for hats as per research
             const osc = new Tone.Oscillator(driftedFreq, "square");
             osc.phase = Math.random() * 360;
             osc.connect(mixGain);

@@ -32,10 +32,12 @@ export class TR909Snare {
         const toneDrift1 = applyPitchDrift(freq1, 1.0);
         const toneDrift2 = applyPitchDrift(freq2, 1.0);
 
-        const osc1 = new Tone.Oscillator(toneDrift1 * 2, "triangle");
-        const osc2 = new Tone.Oscillator(toneDrift2 * 2, "triangle");
+        // Research spec: Starts at ~300Hz (approx freq1 * 2) and drops to ~160Hz
+        const osc1 = new Tone.Oscillator(300, "triangle");
+        const osc2 = new Tone.Oscillator(300 * (freq2 / freq1), "triangle");
         osc1.phase = Math.random() * 360;
         osc2.phase = Math.random() * 360;
+
         // Routing with gain compensation to prevent clipping before the shaper
         const preShaperGain = new Tone.Gain(0.5);
         const bodyShaper = new Tone.WaveShaper(this.bodyCurve);
@@ -43,6 +45,7 @@ export class TR909Snare {
         const postShaperGain = new Tone.Gain(2.0);
         const tonalGain = new Tone.Gain(0);
 
+        // Connections
         osc1.connect(preShaperGain);
         osc2.connect(preShaperGain);
         preShaperGain.connect(bodyShaper);
@@ -50,14 +53,14 @@ export class TR909Snare {
         postShaperGain.connect(tonalGain);
         tonalGain.connect(this.destination);
 
-        // Pitch Sweep: ~320Hz to ~160Hz over 30ms (as per research spec)
+        // Pitch Sweep: ~300Hz to ~160Hz over 30ms (as per research spec)
         const sweepTime = 0.03;
-        const startFreq1 = toneDrift1 * 2;
-        const startFreq2 = toneDrift2 * 2;
+        const startFreq1 = 300;
+        const startFreq2 = 300 * (freq2 / freq1);
 
-        osc1.frequency.setValueAtTime(startFreq1, time);
+        osc1.frequency.setValueAtTime(applyPitchDrift(startFreq1, 1.0), time);
         osc1.frequency.exponentialRampToValueAtTime(toneDrift1, time + sweepTime);
-        osc2.frequency.setValueAtTime(startFreq2, time);
+        osc2.frequency.setValueAtTime(applyPitchDrift(startFreq2, 1.0), time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
         tonalGain.gain.setValueAtTime(velocity, time);

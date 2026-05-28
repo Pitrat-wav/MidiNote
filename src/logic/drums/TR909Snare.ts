@@ -60,8 +60,10 @@ export class TR909Snare {
         osc2.frequency.setValueAtTime(startFreq2, time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
-        tonalGain.gain.setValueAtTime(velocity, time);
-        tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
+        // Research: tonal decay ~0.2s
+        const tonalDecay = 0.2;
+        tonalGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
+        tonalGain.gain.exponentialRampToValueAtTime(0.001, time + tonalDecay);
 
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);

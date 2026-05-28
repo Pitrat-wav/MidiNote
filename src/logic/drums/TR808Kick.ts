@@ -22,16 +22,22 @@ export class TR808Kick {
         const tuneDrift = applyPitchDrift(tune, 1.0);
         const finalDecay = applyVariance(decayTime, 0.02);
 
-        // Pitch Envelope: Start high (Tune * 2.5) and drop quickly (50ms) to simulate the membrane hit ('tonk')
-        // This rapid sweep generates the punch without needing a separate click oscillator
-        const startFreq = tuneDrift * 2.5;
+        // Pitch Envelope: Two-stage sweep for authentic 'knock'
+        // 1. Initial 5ms attack click from tune*5 to tune*2.5
+        // 2. 50ms main sweep down to the fundamental tune
+        const startFreq = tuneDrift * 5;
+        const midFreq = tuneDrift * 2.5;
         const endFreq = tuneDrift;
 
         osc.frequency.setValueAtTime(startFreq, time);
+        osc.frequency.exponentialRampToValueAtTime(midFreq, time + 0.005);
         osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.05);
 
-        // VCA Amp Envelope: Instant attack, adjustable exponential decay
-        masterGain.gain.setValueAtTime(velocity, time);
+        // VCA Amp Envelope: Two-stage decay to emulate diode damping
+        // 1. Accelerated initial 20ms decay to 50% volume
+        // 2. Standard exponential ramp to zero over the remaining time
+        masterGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
+        masterGain.gain.exponentialRampToValueAtTime(Math.max(0.001, velocity * 0.5), time + 0.02);
         masterGain.gain.exponentialRampToValueAtTime(0.001, time + finalDecay);
 
         osc.start(time).stop(time + finalDecay);

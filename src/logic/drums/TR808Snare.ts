@@ -40,18 +40,20 @@ export class TR808Snare {
 
         // Independent envelopes for maximum authenticity as per research
         // High mode decays faster (approx 75% of low mode decay)
-        gainLow.gain.setValueAtTime(velocity * (1 - toneBalance), time);
-        gainLow.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
+        // Research: tonal decay ~0.2s
+        const tonalDecay = 0.2;
+        gainLow.gain.setValueAtTime(Math.max(0.001, velocity * (1 - toneBalance)), time);
+        gainLow.gain.exponentialRampToValueAtTime(0.001, time + tonalDecay);
 
-        gainHigh.gain.setValueAtTime(velocity * toneBalance, time);
-        gainHigh.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay * 0.75);
+        gainHigh.gain.setValueAtTime(Math.max(0.001, velocity * toneBalance), time);
+        gainHigh.gain.exponentialRampToValueAtTime(0.001, time + tonalDecay * 0.75);
 
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
-        // High-pass filter (>1800Hz) to prevent phase trap with tonal body
+        // High-pass filter (fixed at 1800Hz according to research) to prevent phase trap
         // Q = 0.707 (Butterworth)
         const noiseFilter = new Tone.Filter({
-            frequency: noiseFilterFreq,
+            frequency: 1800,
             type: "highpass",
             Q: 0.707
         });

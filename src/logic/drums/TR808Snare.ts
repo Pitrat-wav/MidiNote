@@ -64,9 +64,12 @@ export class TR808Snare {
         snappyGain.gain.setValueAtTime(velocity * 0.8, time);
         snappyGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
-        oscLow.start(time).stop(time + vcaDecay);
-        oscHigh.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        oscLow.start(time);
+        oscLow.stop(time + vcaDecay);
+        oscHigh.start(time);
+        oscHigh.stop(time + vcaDecay);
+        noiseSrc.start(time);
+        noiseSrc.stop(time + snappyDecay + 0.1);
 
         // Cleanup
         oscLow.onstop = () => {

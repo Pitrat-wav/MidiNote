@@ -79,9 +79,12 @@ export class TR909Snare {
         noiseGain.gain.setValueAtTime(velocity * 0.7, time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
-        osc1.start(time).stop(time + vcaDecay);
-        osc2.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        osc1.start(time);
+        osc1.stop(time + vcaDecay);
+        osc2.start(time);
+        osc2.stop(time + vcaDecay);
+        noiseSrc.start(time);
+        noiseSrc.stop(time + snappyDecay + 0.1);
 
         osc1.onstop = () => {
             osc1.dispose();

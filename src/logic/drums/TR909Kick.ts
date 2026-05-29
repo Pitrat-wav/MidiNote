@@ -79,9 +79,12 @@ export class TR909Kick {
         pulseGain.gain.setValueAtTime(velocity * 0.5, time);
         pulseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
 
-        bodyOsc.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + clickDecay);
-        pulseOsc.start(time).stop(time + 0.005);
+        bodyOsc.start(time);
+        bodyOsc.stop(time + vcaDecay);
+        noiseSrc.start(time);
+        noiseSrc.stop(time + clickDecay);
+        pulseOsc.start(time);
+        pulseOsc.stop(time + 0.005);
 
         bodyOsc.onstop = () => {
             bodyOsc.dispose();

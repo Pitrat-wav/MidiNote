@@ -35,8 +35,10 @@ export class TR808Cowbell {
 
         this.activeGains.add(vca);
 
-        osc1.start(time).stop(time + decayTime);
-        osc2.start(time).stop(time + decayTime);
+        osc1.start(time);
+        osc1.stop(time + decayTime);
+        osc2.start(time);
+        osc2.stop(time + decayTime);
 
         osc1.onstop = () => {
             osc1.dispose();

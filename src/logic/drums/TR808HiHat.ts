@@ -55,7 +55,8 @@ export class TR808HiHat {
 
         // Scheduling
         oscillators.forEach(osc => {
-            osc.start(time).stop(time + decayTime);
+            osc.start(time);
+            osc.stop(time + decayTime);
         });
 
         // Disposal - Explicitly clean up all 11-12 nodes to prevent memory leaks

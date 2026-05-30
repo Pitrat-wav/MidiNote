@@ -60,7 +60,7 @@ export class TR909Snare {
         osc2.frequency.setValueAtTime(startFreq2, time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
-        tonalGain.gain.setValueAtTime(velocity, time);
+        tonalGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
         tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Snappy Layer
@@ -76,7 +76,7 @@ export class TR909Snare {
         lpf.connect(noiseGain);
         noiseGain.connect(this.destination);
 
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        noiseGain.gain.setValueAtTime(Math.max(0.001, velocity * 0.7), time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
         osc1.start(time).stop(time + vcaDecay);

@@ -7,7 +7,7 @@ export class TR909Kick {
 
     constructor(private destination: Tone.ToneAudioNode) {
         // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(10);
+        this.bodyCurve = makeDistortionCurve(30);
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.05; // 50ms click
@@ -53,7 +53,7 @@ export class TR909Kick {
         bodyOsc.frequency.exponentialRampToValueAtTime(endFreq, time + sweepDuration);
 
         // VCA Envelope
-        bodyGain.gain.setValueAtTime(velocity, time);
+        bodyGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
         bodyGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Click Layer (Noise)
@@ -67,7 +67,7 @@ export class TR909Kick {
 
         // Ultra short envelope (10-20ms) for the click
         const clickDecay = applyVariance(0.02, 0.02);
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        noiseGain.gain.setValueAtTime(Math.max(0.001, velocity * 0.7), time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + clickDecay);
 
         // Rectangular Pulse Click: Short 5ms impulse for attack articulation
@@ -76,7 +76,7 @@ export class TR909Kick {
         pulseOsc.connect(pulseGain);
         pulseGain.connect(this.destination);
 
-        pulseGain.gain.setValueAtTime(velocity * 0.5, time);
+        pulseGain.gain.setValueAtTime(Math.max(0.001, velocity * 0.5), time);
         pulseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
 
         bodyOsc.start(time).stop(time + vcaDecay);

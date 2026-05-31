@@ -67,7 +67,7 @@ export class TR909Kick {
 
         // Ultra short envelope (10-20ms) for the click
         const clickDecay = applyVariance(0.02, 0.02);
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        noiseGain.gain.setValueAtTime(velocity * 0.8, time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + clickDecay);
 
         // Rectangular Pulse Click: Short 5ms impulse for attack articulation
@@ -76,7 +76,7 @@ export class TR909Kick {
         pulseOsc.connect(pulseGain);
         pulseGain.connect(this.destination);
 
-        pulseGain.gain.setValueAtTime(velocity * 0.5, time);
+        pulseGain.gain.setValueAtTime(velocity * 0.6, time);
         pulseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
 
         bodyOsc.start(time).stop(time + vcaDecay);

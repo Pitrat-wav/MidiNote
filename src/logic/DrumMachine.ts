@@ -99,6 +99,16 @@ export class DrumMachine {
         this.params[drum] = { pitch, decay }
     }
 
+    /**
+     * Synchronizes the internal state of the drum machine with the application store.
+     * This ensures that the audio engine matches the UI state upon initialization.
+     */
+    syncInternalParams(kit: '808' | '909', drive: number, params: Record<string, { pitch: number, decay: number }>) {
+        this.currentKit = kit
+        this.setSaturation(drive)
+        this.params = { ...params }
+    }
+
     triggerDrum(drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', time: number, velocity: number = 0.8) {
         const p = this.params[drum]
         const kit808 = this.kit808

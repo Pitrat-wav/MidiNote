@@ -30,13 +30,45 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+
+        const technoKit: Record<string, Partial<DrumParams>> = {
+            kick: { steps: 16, pulses: 4, rotate: 0 },
+            snare: { steps: 16, pulses: 4, rotate: 4 },
+            hihat: { steps: 16, pulses: 12, rotate: 0 },
+            hihatOpen: { steps: 16, pulses: 4, rotate: 2 },
+            clap: { steps: 16, pulses: 2, rotate: 4 },
+            cowbell: { steps: 16, pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoKit).forEach(([drum, params]) => {
+            updateDrum(drum as any, params)
+        })
+
+        handleKitChange('909')
+        handleDriveChange(20)
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={randomizeTechno}
+                            className="icon-button"
+                            title="Сбросить к Techno паттерну"
+                            style={{ padding: '4px', opacity: 0.6 }}
+                        >
+                            <Dices size={18} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"

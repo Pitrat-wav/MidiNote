@@ -20,6 +20,8 @@ export class TR909Snare {
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Snare Body: 2 triangle oscillators fixed at ~160Hz and ~220Hz
         const freq1 = 160;
         const freq2 = 220;
@@ -50,17 +52,17 @@ export class TR909Snare {
         postShaperGain.connect(tonalGain);
         tonalGain.connect(this.destination);
 
-        // Pitch Sweep: ~320Hz to ~160Hz over 30ms (as per research spec)
+        // Pitch Sweep: ~300Hz down to ~160Hz over 30ms (as per research spec)
         const sweepTime = 0.03;
-        const startFreq1 = toneDrift1 * 2;
-        const startFreq2 = toneDrift2 * 2;
+        const startFreq1 = toneDrift1 * (300 / 160);
+        const startFreq2 = toneDrift2 * (300 / 160);
 
         osc1.frequency.setValueAtTime(startFreq1, time);
         osc1.frequency.exponentialRampToValueAtTime(toneDrift1, time + sweepTime);
         osc2.frequency.setValueAtTime(startFreq2, time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
-        tonalGain.gain.setValueAtTime(velocity, time);
+        tonalGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
         tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Snappy Layer
@@ -76,12 +78,15 @@ export class TR909Snare {
         lpf.connect(noiseGain);
         noiseGain.connect(this.destination);
 
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        noiseGain.gain.setValueAtTime(Math.max(0.001, velocity * 0.7), time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
-        osc1.start(time).stop(time + vcaDecay);
-        osc2.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        osc1.start(time);
+        osc1.stop(time + vcaDecay);
+        osc2.start(time);
+        osc2.stop(time + vcaDecay);
+        noiseSrc.start(time);
+        noiseSrc.stop(time + snappyDecay + 0.1);
 
         osc1.onstop = () => {
             osc1.dispose();

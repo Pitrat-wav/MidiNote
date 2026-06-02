@@ -30,6 +30,25 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        const technoPatterns = {
+            kick: { pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoPatterns).forEach(([id, params]) => {
+            updateDrum(id as any, params)
+        })
+
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
@@ -45,6 +64,13 @@ export function DrumsView() {
                             onChange={handleDriveChange}
                             size={40}
                         />
+                        <button
+                            onClick={randomizeTechno}
+                            className="icon-button"
+                            style={{ width: '40px', height: '40px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                        >
+                            <Dices size={20} />
+                        </button>
                         <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.05)', padding: '4px', borderRadius: '8px' }}>
                             {(['808', '909'] as const).map(k => (
                                 <button

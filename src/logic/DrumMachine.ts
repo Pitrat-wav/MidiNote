@@ -99,6 +99,14 @@ export class DrumMachine {
         this.params[drum] = { pitch, decay }
     }
 
+    syncInternalParams(kit: '808' | '909', saturation: number, drumParams: Record<string, { pitch: number, decay: number }>) {
+        this.setKit(kit);
+        this.setSaturation(saturation);
+        for (const drum in drumParams) {
+            this.setDrumParams(drum, drumParams[drum].pitch, drumParams[drum].decay);
+        }
+    }
+
     triggerDrum(drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', time: number, velocity: number = 0.8) {
         const p = this.params[drum]
         const kit808 = this.kit808

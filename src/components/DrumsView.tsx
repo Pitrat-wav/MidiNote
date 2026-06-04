@@ -30,13 +30,50 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        const technoDefaults = {
+            kick: { pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoDefaults).forEach(([drum, params]) => {
+            updateDrum(drum as any, params)
+        })
+
+        // Haptic feedback
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={randomizeTechno}
+                            style={{
+                                background: 'rgba(0,0,0,0.05)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                padding: '6px',
+                                display: 'flex',
+                                cursor: 'pointer',
+                                color: 'var(--tg-theme-text-color)'
+                            }}
+                            title="Randomize Techno"
+                        >
+                            <Dices size={18} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"

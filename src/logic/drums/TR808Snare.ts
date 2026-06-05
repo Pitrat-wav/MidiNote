@@ -40,10 +40,13 @@ export class TR808Snare {
 
         // Independent envelopes for maximum authenticity as per research
         // High mode decays faster (approx 75% of low mode decay)
-        gainLow.gain.setValueAtTime(velocity * (1 - toneBalance), time);
+        const safeVelLow = Math.max(0.001, velocity * (1 - toneBalance));
+        const safeVelHigh = Math.max(0.001, velocity * toneBalance);
+
+        gainLow.gain.setValueAtTime(safeVelLow, time);
         gainLow.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
-        gainHigh.gain.setValueAtTime(velocity * toneBalance, time);
+        gainHigh.gain.setValueAtTime(safeVelHigh, time);
         gainHigh.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay * 0.75);
 
         // Snappy Layer

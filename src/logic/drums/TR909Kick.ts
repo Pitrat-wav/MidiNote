@@ -6,8 +6,8 @@ export class TR909Kick {
     private bodyCurve: Float32Array;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(10);
+        // Soft Clipping curve from research (30 for body saturation)
+        this.bodyCurve = makeDistortionCurve(30);
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.05; // 50ms click

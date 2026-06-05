@@ -30,13 +30,52 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        const technoDefaults = {
+            kick: { pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoDefaults).forEach(([id, params]) => {
+            updateDrum(id as any, params)
+        })
+
+        if (window.Telegram?.WebApp) {
+            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={randomizeTechno}
+                            className="icon-button"
+                            title="Techno Randomize"
+                            style={{
+                                background: 'rgba(0,0,0,0.05)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                padding: '6px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--tg-theme-button-color)'
+                            }}
+                        >
+                            <Dices size={20} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"

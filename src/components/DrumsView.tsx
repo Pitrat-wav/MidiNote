@@ -8,15 +8,16 @@ import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { TransportControls } from './TransportControls'
 
 export function DrumsView() {
-    const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive } = useDrumStore()
+    const drums = useDrumStore()
+    const { kick, snare, hihat, hihatOpen, clap, cowbell, kit, drive, setParams, setKit, setDrive, randomizeTechno } = drums
     const { drumMachine, volumes, setVolume } = useAudioStore()
 
-    const updateDrum = (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => {
-        setParams(drum, params)
+    const updateDrum = (drumId: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => {
+        setParams(drumId, params)
         if (drumMachine) {
-            const d = useDrumStore.getState()[drum]
+            const d = drums[drumId]
             const finalParams = { ...d, ...params }
-            drumMachine.setDrumParams(drum, finalParams.pitch, finalParams.decay)
+            drumMachine.setDrumParams(drumId, finalParams.pitch, finalParams.decay)
         }
     }
 
@@ -30,13 +31,48 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const handleRandomize = () => {
+        randomizeTechno()
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+        if (drumMachine) {
+            const state = useDrumStore.getState()
+            drumMachine.syncInternalParams(state.kit, state.drive, {
+                kick: { pitch: state.kick.pitch, decay: state.kick.decay },
+                snare: { pitch: state.snare.pitch, decay: state.snare.decay },
+                hihat: { pitch: state.hihat.pitch, decay: state.hihat.decay },
+                hihatOpen: { pitch: state.hihatOpen.pitch, decay: state.hihatOpen.decay },
+                clap: { pitch: state.clap.pitch, decay: state.clap.decay },
+                cowbell: { pitch: state.cowbell.pitch, decay: state.cowbell.decay }
+            })
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={handleRandomize}
+                            style={{
+                                background: 'rgba(0,0,0,0.05)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                padding: '6px',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                color: 'var(--tg-theme-text-color)'
+                            }}
+                        >
+                            <Dices size={18} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"
@@ -66,39 +102,39 @@ export function DrumsView() {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginTop: '24px' }}>
                     {[
-                        { id: 'kick' as const, label: 'KICK' },
-                        { id: 'snare' as const, label: 'SNARE' },
-                        { id: 'hihat' as const, label: 'HI-HAT' },
-                        { id: 'hihatOpen' as const, label: 'OPEN HAT' },
-                        { id: 'clap' as const, label: 'CLAP' },
-                        { id: 'cowbell' as const, label: 'COWBELL' }
+                        { id: 'kick' as const, label: 'KICK', data: kick },
+                        { id: 'snare' as const, label: 'SNARE', data: snare },
+                        { id: 'hihat' as const, label: 'HI-HAT', data: hihat },
+                        { id: 'hihatOpen' as const, label: 'OPEN HAT', data: hihatOpen },
+                        { id: 'clap' as const, label: 'CLAP', data: clap },
+                        { id: 'cowbell' as const, label: 'COWBELL', data: cowbell }
                     ].map(d => (
                         <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', background: 'rgba(0,0,0,0.02)', padding: '12px', borderRadius: '12px' }}>
                             <div style={{ width: '60px', fontWeight: 'bold', fontSize: '10px' }}>{d.label}</div>
                             <Knob
                                 label="Пульс"
-                                value={useDrumStore((state) => state[d.id].pulses)}
+                                value={d.data.pulses}
                                 min={0} max={16} step={1}
                                 onChange={(v) => updateDrum(d.id, { pulses: v })}
                                 size={40}
                             />
                             <Knob
                                 label="Tone"
-                                value={useDrumStore((state) => state[d.id].pitch)}
+                                value={d.data.pitch}
                                 min={0} max={1} step={0.01}
                                 onChange={(v) => updateDrum(d.id, { pitch: v })}
                                 size={40}
                             />
                             <Knob
                                 label={d.id === 'snare' ? 'Snappy' : 'Decay'}
-                                value={useDrumStore((state) => state[d.id].decay)}
+                                value={d.data.decay}
                                 min={0} max={1} step={0.01}
                                 onChange={(v) => updateDrum(d.id, { decay: v })}
                                 size={40}
                             />
                             <Knob
                                 label="PROB"
-                                value={useDrumStore((state) => state[d.id].probability)}
+                                value={d.data.probability}
                                 min={0} max={1} step={0.01}
                                 onChange={(v) => updateDrum(d.id, { probability: v })}
                                 size={40}
@@ -122,7 +158,7 @@ export function DrumsView() {
                         { name: 'HIHAT', data: hihat },
                         { name: 'OPEN', data: hihatOpen },
                         { name: 'CLAP', data: clap },
-                        { name: 'COW', data: useDrumStore((state) => state.cowbell) }
+                        { name: 'COW', data: cowbell }
                     ].map((d, idx) => {
                         const pattern = rotateArray(bjorklund(d.data.steps, d.data.pulses), d.data.rotate)
                         return (

@@ -21,6 +21,27 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
+ * Generates pseudo-random LFSR (Linear Feedback Shift Register) noise
+ * to emulate the digital texture of TR-909 instruments.
+ * @param duration - Duration in seconds
+ * @param sampleRate - Audio context sample rate
+ */
+export function generateLFSRNoise(duration: number, sampleRate: number): AudioBuffer {
+    const bufferSize = sampleRate * duration;
+    const buffer = new AudioBuffer({ length: bufferSize, sampleRate });
+    const data = buffer.getChannelData(0);
+
+    let register = 0x7FFF; // 15-bit shift register
+    for (let i = 0; i < bufferSize; i++) {
+        // TR-909 style LFSR logic (XORing bit 14 and 15)
+        const bit = ((register >> 14) ^ (register >> 13)) & 1;
+        register = ((register << 1) | bit) & 0x7FFF;
+        data[i] = (register / 0x3FFF) - 1.0;
+    }
+    return buffer;
+}
+
+/**
  * Applies micro-randomization to a base frequency (Pitch Drift).
  * Typically +/- 1Hz as per research.
  * @param base - Base frequency in Hz

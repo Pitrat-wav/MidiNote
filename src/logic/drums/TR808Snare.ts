@@ -15,6 +15,7 @@ export class TR808Snare {
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
         // pitch maps to tone balance here (balance between low and high modes)
         const toneBalance = pitch;
 

@@ -74,6 +74,7 @@ export class TR808Snare {
             oscHigh.dispose();
             gainLow.dispose();
             gainHigh.dispose();
+            masterTonalGain.dispose();
         };
         noiseSrc.onended = () => {
             noiseSrc.dispose();

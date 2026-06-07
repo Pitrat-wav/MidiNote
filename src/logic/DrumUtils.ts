@@ -40,3 +40,28 @@ export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
 }
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register)
+ * pseudo-random noise buffer for TR-909 emulation.
+ * Feedback polynomial: x^15 + x^14 + 1
+ */
+export function generateLFSRNoise(context: BaseAudioContext, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // 15-bit register initialized to all 1s
+
+    for (let i = 0; i < bufferSize; i++) {
+        // 15-bit LFSR: feedback bit is bit 14 XOR bit 13 (0-indexed: 14 and 13)
+        const bit = ((reg >> 14) ^ (reg >> 13)) & 1;
+        reg = ((reg << 1) | bit) & 0x7FFF;
+
+        // Map 0/1 to -1/1
+        data[i] = (bit * 2) - 1;
+    }
+
+    return buffer;
+}

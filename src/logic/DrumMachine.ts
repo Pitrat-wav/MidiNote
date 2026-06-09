@@ -99,6 +99,31 @@ export class DrumMachine {
         this.params[drum] = { pitch, decay }
     }
 
+    /**
+     * Bulk synchronization of kit selection, saturation, individual drum parameters, and channel volumes.
+     * Ensures engine-UI parity upon launch or manual reset.
+     */
+    syncInternalParams(
+        kit: '808' | '909',
+        drive: number,
+        drumParams: Record<string, { pitch: number, decay: number }>,
+        volumes: Record<string, number>
+    ) {
+        this.setKit(kit)
+        this.setSaturation(drive)
+
+        for (const [drum, p] of Object.entries(drumParams)) {
+            this.setDrumParams(drum, p.pitch, p.decay)
+        }
+
+        if (volumes.kick !== undefined) this.outputKick.gain.value = volumes.kick
+        if (volumes.snare !== undefined) this.outputSnare.gain.value = volumes.snare
+        if (volumes.hihat !== undefined) this.outputHihat.gain.value = volumes.hihat
+        if (volumes.hihatOpen !== undefined) this.outputOpenHat.gain.value = volumes.hihatOpen
+        if (volumes.clap !== undefined) this.outputClap.gain.value = volumes.clap
+        if (volumes.cowbell !== undefined) this.outputCowbell.gain.value = volumes.cowbell
+    }
+
     triggerDrum(drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', time: number, velocity: number = 0.8) {
         const p = this.params[drum]
         const kit808 = this.kit808

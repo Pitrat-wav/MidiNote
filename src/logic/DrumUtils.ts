@@ -40,3 +40,26 @@ export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
 }
+
+/**
+ * Generates authentic 15-bit LFSR (Linear Feedback Shift Register) noise buffer.
+ * Used in TR-909 snare to provide characteristic "digital" texture.
+ * @param audioCtx - AudioContext to create the buffer
+ * @param duration - Duration in seconds
+ */
+export function generateLFSRNoise(audioCtx: BaseAudioContext, duration: number): AudioBuffer {
+    const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+    const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // 15-bit seed
+
+    for (let i = 0; i < bufferSize; i++) {
+        // Feedback for 15-bit LFSR (taps at 15 and 14)
+        const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 14);
+        data[i] = bit * 2 - 1;
+    }
+
+    return buffer;
+}

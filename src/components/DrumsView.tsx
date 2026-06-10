@@ -4,6 +4,7 @@ import { useBassStore, useHarmonyStore } from '../store/instrumentStore'
 import { generateBassPattern } from '../logic/StingGenerator'
 import { Dices } from 'lucide-react'
 import { useAudioStore, AudioState } from '../store/audioStore'
+import { WebApp } from '../telegram'
 import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { TransportControls } from './TransportControls'
 
@@ -30,13 +31,44 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        setParams('kick', { pulses: 4, rotate: 0, probability: 1.0 })
+        setParams('snare', { pulses: 4, rotate: 4, probability: 1.0 })
+        setParams('hihat', { pulses: 12, rotate: 0, probability: 1.0 })
+        setParams('hihatOpen', { pulses: 4, rotate: 2, probability: 1.0 })
+        setParams('clap', { pulses: 2, rotate: 4, probability: 1.0 })
+        setParams('cowbell', { pulses: 3, rotate: 2, probability: 0.8 })
+
+        if (WebApp.HapticFeedback) {
+            WebApp.HapticFeedback.notificationOccurred('success')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={randomizeTechno}
+                            className="icon-button"
+                            style={{
+                                padding: '4px',
+                                background: 'rgba(0,0,0,0.05)',
+                                borderRadius: '6px',
+                                border: 'none',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--tg-theme-text-color)'
+                            }}
+                        >
+                            <Dices size={18} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"

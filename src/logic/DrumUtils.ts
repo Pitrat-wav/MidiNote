@@ -21,6 +21,23 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
+ * Generates 15-bit LFSR (Linear Feedback Shift Register) noise.
+ * Provides authentic vintage digital texture for TR-909 emulation.
+ * @param length - Number of samples to generate
+ */
+export function generateLFSRNoise(length: number): Float32Array {
+    const data = new Float32Array(length);
+    let lfsr = 0x7FFF; // 15-bit initial state
+    for (let i = 0; i < length; i++) {
+        // Tap bits 15 and 14 (indices 0 and 1 here for 15-bit)
+        const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 14);
+        data[i] = (lfsr & 1) ? 0.2 : -0.2; // Scaled to prevent clipping before VCA
+    }
+    return data;
+}
+
+/**
  * Applies micro-randomization to a base frequency (Pitch Drift).
  * Typically +/- 1Hz as per research.
  * @param base - Base frequency in Hz

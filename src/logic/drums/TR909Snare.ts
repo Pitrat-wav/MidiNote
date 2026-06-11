@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateLFSRNoise } from '../DrumUtils'
 
 export class TR909Snare {
     private noiseBuffer: AudioBuffer;
@@ -13,10 +13,9 @@ export class TR909Snare {
         const bufferSize = sampleRate * 0.5;
         this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
         const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        // Using authentic 15-bit LFSR noise for 909 snappy component
+        const lfsrData = generateLFSRNoise(bufferSize);
+        data.set(lfsrData);
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
@@ -50,10 +49,11 @@ export class TR909Snare {
         postShaperGain.connect(tonalGain);
         tonalGain.connect(this.destination);
 
-        // Pitch Sweep: ~320Hz to ~160Hz over 30ms (as per research spec)
+        // Pitch Sweep: ~300Hz+ range to base frequencies over 20-30ms
         const sweepTime = 0.03;
-        const startFreq1 = toneDrift1 * 2;
-        const startFreq2 = toneDrift2 * 2;
+        // Start frequencies at approx ~300Hz+ range as per research
+        const startFreq1 = 300 + (Math.random() * 20);
+        const startFreq2 = 350 + (Math.random() * 20);
 
         osc1.frequency.setValueAtTime(startFreq1, time);
         osc1.frequency.exponentialRampToValueAtTime(toneDrift1, time + sweepTime);

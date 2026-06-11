@@ -30,11 +30,18 @@ export class TR808Kick {
         osc.frequency.setValueAtTime(startFreq, time);
         osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.05);
 
-        // VCA Amp Envelope: Instant attack, adjustable exponential decay
-        masterGain.gain.setValueAtTime(velocity, time);
-        masterGain.gain.exponentialRampToValueAtTime(0.001, time + finalDecay);
+        // VCA Amp Envelope: Two-stage decay to emulate diode damping
+        // Stage 1: Fast initial decay (diode threshold)
+        const dampingTime = 0.02;
+        const dampingTarget = velocity * 0.5;
+        const safeFinalDecay = Math.max(dampingTime + 0.01, finalDecay);
 
-        osc.start(time).stop(time + finalDecay);
+        masterGain.gain.setValueAtTime(velocity, time);
+        masterGain.gain.exponentialRampToValueAtTime(dampingTarget, time + dampingTime);
+        // Stage 2: Long natural resonance decay
+        masterGain.gain.exponentialRampToValueAtTime(0.001, time + safeFinalDecay);
+
+        osc.start(time).stop(time + safeFinalDecay);
 
         osc.onstop = () => {
             osc.dispose();

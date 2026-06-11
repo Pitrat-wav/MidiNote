@@ -30,6 +30,21 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        // Optimized Techno patterns
+        updateDrum('kick', { pulses: 4, rotate: 0, probability: 1.0 });
+        updateDrum('snare', { pulses: 4, rotate: 4, probability: 1.0 });
+        updateDrum('hihat', { pulses: 12, rotate: 0, probability: 1.0 });
+        updateDrum('hihatOpen', { pulses: 4, rotate: 2, probability: 1.0 });
+        updateDrum('clap', { pulses: 2, rotate: 4, probability: 1.0 });
+        updateDrum('cowbell', { pulses: 3, rotate: 2, probability: 0.8 });
+
+        // Haptic feedback
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+        }
+    };
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
@@ -38,6 +53,23 @@ export function DrumsView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 style={{ margin: 0 }}>Настройки</h3>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <button
+                            onClick={randomizeTechno}
+                            style={{
+                                background: 'rgba(0,0,0,0.05)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                width: '40px',
+                                height: '40px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                color: 'var(--tg-theme-button-color)'
+                            }}
+                        >
+                            <Dices size={20} />
+                        </button>
                         <Knob
                             label="DRIVE"
                             value={drive}

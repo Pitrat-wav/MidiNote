@@ -149,6 +149,10 @@ export function SequencerLoop() {
             // Sync UI playhead
             Tone.Draw.schedule(() => {
                 useAudioStore.getState().setCurrentStep(step)
+                // Haptic feedback on downbeat
+                if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                    window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+                }
             }, time)
 
             stepRef.current++

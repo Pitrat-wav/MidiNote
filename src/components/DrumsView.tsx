@@ -30,6 +30,25 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        const technoDefaults = {
+            kick: { pulses: 4, rotate: 0 },
+            snare: { pulses: 4, rotate: 4 },
+            hihat: { pulses: 12, rotate: 0 },
+            hihatOpen: { pulses: 4, rotate: 2 },
+            clap: { pulses: 2, rotate: 4 },
+            cowbell: { pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoDefaults).forEach(([id, params]) => {
+            setParams(id as any, params)
+        })
+
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
@@ -46,6 +65,21 @@ export function DrumsView() {
                             size={40}
                         />
                         <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.05)', padding: '4px', borderRadius: '8px' }}>
+                            <button
+                                onClick={randomizeTechno}
+                                style={{
+                                    padding: '4px 8px',
+                                    borderRadius: '6px',
+                                    background: 'transparent',
+                                    border: 'none',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer'
+                                }}
+                            >
+                                <Dices size={16} color="var(--tg-theme-button-color)" />
+                            </button>
                             {(['808', '909'] as const).map(k => (
                                 <button
                                     key={k}

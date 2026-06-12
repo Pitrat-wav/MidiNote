@@ -40,3 +40,21 @@ export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
 }
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) pseudo-random noise.
+ * Used for TR-909 Snappy component to emulate the vintage digital texture.
+ */
+export function generateLFSRNoise(lengthInSeconds: number, sampleRate: number): Float32Array {
+    const numSamples = Math.floor(lengthInSeconds * sampleRate);
+    const buffer = new Float32Array(numSamples);
+    let reg = 0x7FFF; // Initial state (must be non-zero)
+
+    for (let i = 0; i < numSamples; i++) {
+        // Feedback for 15-bit LFSR: bit 0 XOR bit 1
+        const bit = (reg ^ (reg >> 1)) & 1;
+        reg = (reg >> 1) | (bit << 14);
+        buffer[i] = (bit * 2 - 1) * 0.5; // Scaled to [-0.5, 0.5] for headroom
+    }
+    return buffer;
+}

@@ -6,8 +6,8 @@ export class TR909Kick {
     private bodyCurve: Float32Array;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(10);
+        // Soft Clipping curve from research - increased to 30 for more punch
+        this.bodyCurve = makeDistortionCurve(30);
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.05; // 50ms click
@@ -19,6 +19,8 @@ export class TR909Kick {
     }
 
     trigger(time: number, pitch: number, decay: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Kick base frequency is fixed around 50Hz
         const tune = 50;
         // The 'Pitch' parameter on 909 maps to the frequency sweep duration

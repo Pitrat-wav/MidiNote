@@ -1,11 +1,10 @@
 import { useDrumStore, DrumParams } from '../store/instrumentStore'
 import { Knob } from './Knob'
-import { useBassStore, useHarmonyStore } from '../store/instrumentStore'
-import { generateBassPattern } from '../logic/StingGenerator'
 import { Dices } from 'lucide-react'
 import { useAudioStore, AudioState } from '../store/audioStore'
 import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { TransportControls } from './TransportControls'
+import { WebApp } from '../telegram'
 
 export function DrumsView() {
     const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive } = useDrumStore()
@@ -30,13 +29,49 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        WebApp.HapticFeedback.impactOccurred('medium');
+
+        const technoPatterns = {
+            kick: { steps: 16, pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { steps: 16, pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { steps: 16, pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { steps: 16, pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { steps: 16, pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { steps: 16, pulses: 3, rotate: 2, probability: 0.8 }
+        };
+
+        (Object.keys(technoPatterns) as Array<keyof typeof technoPatterns>).forEach(key => {
+            updateDrum(key, technoPatterns[key]);
+        });
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
 
             <section className="card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <h3 style={{ margin: 0 }}>Настройки</h3>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <h3 style={{ margin: 0 }}>Настройки</h3>
+                        <button
+                            onClick={randomizeTechno}
+                            className="icon-button"
+                            title="Randomize Techno"
+                            style={{
+                                background: 'rgba(0,0,0,0.05)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                padding: '6px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            <Dices size={18} />
+                        </button>
+                    </div>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
                         <Knob
                             label="DRIVE"
@@ -105,9 +140,9 @@ export function DrumsView() {
                             />
                             <Knob
                                 label="Vol"
-                                value={volumes[d.id === 'cowbell' ? 'cow' : d.id]}
+                                value={volumes[d.id === 'cowbell' ? 'cowbell' : d.id]}
                                 min={0} max={1} step={0.01}
-                                onChange={(v) => setVolume(d.id === 'cowbell' ? 'cow' : d.id, v)}
+                                onChange={(v) => setVolume(d.id === 'cowbell' ? 'cowbell' : d.id, v)}
                                 size={40}
                             />
                         </div>

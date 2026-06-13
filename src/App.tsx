@@ -15,6 +15,7 @@ import { Play, Square, Send } from 'lucide-react'
 import { exportToMidi } from './logic/MidiExporter'
 import { useDrumStore, useBassStore, usePadStore, useHarmonyStore, useSequencerStore } from './store/instrumentStore'
 import { bjorklund } from './logic/bjorklund'
+import { WebApp } from './telegram'
 
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -23,8 +24,8 @@ function App() {
 
     // Haptic feedback effect
     useEffect(() => {
-        if (window.Telegram?.WebApp?.HapticFeedback && isPlaying) {
-            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        if (isPlaying) {
+            WebApp.HapticFeedback.impactOccurred('medium')
         }
     }, [isPlaying])
     const drums = useDrumStore()
@@ -33,24 +34,18 @@ function App() {
     const [isExporting, setIsExporting] = useState(false)
 
     useEffect(() => {
-        if (window.Telegram?.WebApp) {
-            window.Telegram.WebApp.ready()
-            window.Telegram.WebApp.expand()
+        WebApp.ready()
+        WebApp.expand()
 
-            // Тестировщик: Оптимизируем опыт использования Mini App
-            if (window.Telegram.WebApp.enableClosingConfirmation) {
-                window.Telegram.WebApp.enableClosingConfirmation()
-            }
-            // Отключаем вертикальные свайпы, так как у нас есть регуляторы (Knobs)
-            if (window.Telegram.WebApp.disableVerticalSwipes) {
-                window.Telegram.WebApp.disableVerticalSwipes()
-            }
-        }
+        // Тестировщик: Оптимизируем опыт использования Mini App
+        WebApp.enableClosingConfirmation()
+        // Отключаем вертикальные свайпы, так как у нас есть регуляторы (Knobs)
+        WebApp.disableVerticalSwipes()
     }, [])
 
     useEffect(() => {
-        if (window.Telegram?.WebApp && isInitialized) {
-            const mainBtn = window.Telegram.WebApp.MainButton
+        if (isInitialized) {
+            const mainBtn = WebApp.MainButton
 
             if (activeTab === 'export') {
                 mainBtn.setText(isExporting ? 'ОТПРАВКА...' : 'ЭКСПОРТ MIDI')
@@ -106,12 +101,10 @@ function App() {
     const pad = usePadStore()
 
     const handleExport = async () => {
-        const isTelegram = !!window.Telegram?.WebApp?.initData
+        const isTelegram = !!WebApp.initData
         setIsExporting(true)
 
-        if (window.Telegram?.WebApp?.HapticFeedback) {
-            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success')
-        }
+        WebApp.HapticFeedback.notificationOccurred('success')
 
         try {
             // 1. Prepare patterns
@@ -143,7 +136,7 @@ function App() {
             const filename = `midi_studio_${Date.now()}.mid`
 
             // 3. Export logic
-            if (isTelegram && window.Telegram) {
+            if (isTelegram) {
                 const base64Midi = btoa(String.fromCharCode(...(midiData as any)))
                 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
 
@@ -152,14 +145,14 @@ function App() {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            initData: window.Telegram.WebApp.initData,
+                            initData: WebApp.initData,
                             midiBase64: base64Midi,
                             filename
                         })
                     })
 
                     if (response.ok) {
-                        window.Telegram.WebApp.showAlert('MIDI файл отправлен в чат! 🎹')
+                        WebApp.showAlert('MIDI файл отправлен в чат! 🎹')
                     } else {
                         throw new Error('Server error')
                     }
@@ -173,11 +166,7 @@ function App() {
         } catch (err) {
             console.error(err)
             const msg = 'Ошибка экспорта.'
-            if (window.Telegram?.WebApp?.showAlert) {
-                window.Telegram.WebApp.showAlert(msg)
-            } else {
-                alert(msg)
-            }
+            WebApp.showAlert(msg)
         } finally {
             setIsExporting(false)
         }
@@ -194,9 +183,7 @@ function App() {
         document.body.removeChild(a)
         URL.revokeObjectURL(url)
 
-        if (window.Telegram?.WebApp?.showAlert) {
-            window.Telegram.WebApp.showAlert('Файл скачан на устройство 💾')
-        }
+        WebApp.showAlert('Файл скачан на устройство 💾')
     }
 
     return (

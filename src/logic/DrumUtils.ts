@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -18,6 +20,27 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
         curve[i] = (3 + k) * x * 20 * deg / (Math.PI + k * Math.abs(x));
     }
     return curve;
+}
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) noise buffer.
+ * Used in TR-909 for digital-style snappy textures.
+ */
+export function generateLFSRNoise(duration: number): AudioBuffer {
+    const sampleRate = Tone.getContext().sampleRate;
+    const buffer = Tone.getContext().createBuffer(1, Math.ceil(sampleRate * duration), sampleRate);
+    const data = buffer.getChannelData(0);
+    let lfsr = 0x7FFF; // 15-bit
+
+    for (let i = 0; i < data.length; i++) {
+        const bit = lfsr & 1;
+        lfsr >>= 1;
+        if (bit === 1) {
+            lfsr ^= 0x6000;
+        }
+        data[i] = (bit * 2 - 1) * 0.5;
+    }
+    return buffer;
 }
 
 /**

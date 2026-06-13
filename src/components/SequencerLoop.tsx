@@ -6,6 +6,7 @@ import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { GridWalker } from '../logic/GridWalker'
 import { useHarmonyStore, usePadStore } from '../store/instrumentStore'
 import { generatePadProgression } from '../logic/PadGenerator'
+import { WebApp } from '../telegram'
 
 export function SequencerLoop() {
     const { isPlaying, bassSynth, leadSynth, drumMachine, padSynth, isInitialized } = useAudioStore()
@@ -57,6 +58,13 @@ export function SequencerLoop() {
         const loop = new Tone.Loop((time) => {
             const step = stepRef.current % 16
             const totalStep = stepRef.current
+
+            // Haptic feedback on downbeat (step 0)
+            if (step === 0) {
+                Tone.Draw.schedule(() => {
+                    WebApp.HapticFeedback.impactOccurred('light');
+                }, time);
+            }
 
             // Access current state directly from store to avoid loop restarts
             const currentBass = useBassStore.getState()

@@ -59,9 +59,9 @@ export function MixerView() {
                 />
                 <Knob
                     label="Cow"
-                    value={volumes.cow}
+                    value={volumes.cowbell}
                     min={0} max={1} step={0.01}
-                    onChange={(v) => setVolume('cow', v)}
+                    onChange={(v) => setVolume('cowbell', v)}
                     size={48}
                 />
                 <Knob

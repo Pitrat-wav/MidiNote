@@ -21,6 +21,31 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
+ * Generates an AudioBuffer containing authentic 15-bit LFSR pseudo-random noise.
+ * Based on TR-909 digital noise specs.
+ */
+export function generateLFSRNoise(context: any, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // 15-bit LFSR: x^15 + x^14 + 1
+    let state = 0x7FFF; // Non-zero initial state
+
+    for (let i = 0; i < bufferSize; i++) {
+        // Simple LFSR step
+        const bit = ((state >> 0) ^ (state >> 1)) & 1;
+        state = (state >> 1) | (bit << 14);
+
+        // Normalize to [-1, 1]
+        data[i] = (state / 0x7FFF) * 2 - 1;
+    }
+
+    return buffer;
+}
+
+/**
  * Applies micro-randomization to a base frequency (Pitch Drift).
  * Typically +/- 1Hz as per research.
  * @param base - Base frequency in Hz

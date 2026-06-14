@@ -64,6 +64,11 @@ export function SequencerLoop() {
             const currentHarmony = useHarmonyStore.getState()
             const currentPads = usePadStore.getState()
 
+            // Haptic Feedback on downbeat
+            if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+            }
+
             // 1. Drums (Euclidean - using cached patterns)
             const patterns = drumPatternsRef.current
             const currentDrums = useDrumStore.getState()

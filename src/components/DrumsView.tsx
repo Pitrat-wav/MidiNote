@@ -30,6 +30,25 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const randomizeTechno = () => {
+        const technoPatterns = {
+            kick: { steps: 16, pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { steps: 16, pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { steps: 16, pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { steps: 16, pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { steps: 16, pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { steps: 16, pulses: 3, rotate: 2, probability: 0.8 }
+        }
+
+        Object.entries(technoPatterns).forEach(([drum, params]) => {
+            updateDrum(drum as any, params)
+        })
+
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
@@ -38,6 +57,14 @@ export function DrumsView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 style={{ margin: 0 }}>Настройки</h3>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <button
+                            className="icon-button"
+                            onClick={randomizeTechno}
+                            title="Techno Randomize"
+                            style={{ padding: '8px', opacity: 0.7 }}
+                        >
+                            <Dices size={20} />
+                        </button>
                         <Knob
                             label="DRIVE"
                             value={drive}
@@ -105,9 +132,9 @@ export function DrumsView() {
                             />
                             <Knob
                                 label="Vol"
-                                value={volumes[d.id === 'cowbell' ? 'cow' : d.id]}
+                                value={volumes[d.id]}
                                 min={0} max={1} step={0.01}
-                                onChange={(v) => setVolume(d.id === 'cowbell' ? 'cow' : d.id, v)}
+                                onChange={(v) => setVolume(d.id, v)}
                                 size={40}
                             />
                         </div>

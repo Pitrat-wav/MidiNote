@@ -40,3 +40,25 @@ export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
 }
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) noise buffer.
+ * Used for TR-909 Snappy/Noise emulation.
+ * @param context - AudioContext or Tone.BaseContext
+ * @param duration - Duration in seconds
+ */
+export function generateLFSRNoise(context: any, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const output = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // 15-bit seed
+    for (let i = 0; i < bufferSize; i++) {
+        // Galois LFSR 15-bit: x^15 + x^14 + 1
+        const bit = ((lfsr >> 0) ^ (lfsr >> 1)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 14);
+        output[i] = (lfsr & 1) ? 1 : -1;
+    }
+    return buffer;
+}

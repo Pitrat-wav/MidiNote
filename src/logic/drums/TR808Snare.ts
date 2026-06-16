@@ -25,8 +25,8 @@ export class TR808Snare {
         const noiseFilterFreq = applyVariance(1800, 0.02);
 
         // 808 Membrane modes: fixed at ~238Hz and ~476Hz according to research
-        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 1.0), "sine");
-        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 1.0), "sine");
+        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 2.0), "sine"); // +/- 2 cents
+        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 2.0), "sine");
         oscLow.phase = Math.random() * 360;
         oscHigh.phase = Math.random() * 360;
 

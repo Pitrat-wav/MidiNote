@@ -28,7 +28,7 @@ export class TR909Kick {
         const decayTime = 0.3 + decay * 0.3;
 
         // Micro-randomization using shared utilities
-        const tuneDrift = applyPitchDrift(tune, 0.5);
+        const tuneDrift = applyPitchDrift(tune, 2.0); // +/- 2 cents
         const vcaDecay = applyVariance(decayTime, 0.02);
         const noiseFilterFreq = applyVariance(1000, 0.02);
 

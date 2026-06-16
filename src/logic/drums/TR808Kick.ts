@@ -19,7 +19,7 @@ export class TR808Kick {
         masterGain.connect(this.destination);
 
         // Micro-randomization using shared utilities
-        const tuneDrift = applyPitchDrift(tune, 1.0);
+        const tuneDrift = applyPitchDrift(tune, 2.0); // +/- 2 cents
         const finalDecay = applyVariance(decayTime, 0.02);
 
         // Pitch Envelope: Start high (Tune * 2.5) and drop quickly (50ms) to simulate the membrane hit ('tonk')
@@ -30,11 +30,17 @@ export class TR808Kick {
         osc.frequency.setValueAtTime(startFreq, time);
         osc.frequency.exponentialRampToValueAtTime(endFreq, time + 0.05);
 
-        // VCA Amp Envelope: Instant attack, adjustable exponential decay
+        // VCA Amp Envelope: Two-stage decay to simulate diode damping
+        // 1. Initial fast decay to 50% over 20ms
+        // 2. Long exponential decay to zero
         masterGain.gain.setValueAtTime(velocity, time);
-        masterGain.gain.exponentialRampToValueAtTime(0.001, time + finalDecay);
+        masterGain.gain.exponentialRampToValueAtTime(velocity * 0.5, time + 0.02);
 
-        osc.start(time).stop(time + finalDecay);
+        // Ensure finalDecay is at least 0.021s to avoid scheduling errors
+        const safeFinalDecay = Math.max(finalDecay, 0.021);
+        masterGain.gain.exponentialRampToValueAtTime(0.001, time + safeFinalDecay);
+
+        osc.start(time).stop(time + safeFinalDecay);
 
         osc.onstop = () => {
             osc.dispose();

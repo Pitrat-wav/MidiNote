@@ -21,13 +21,14 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
- * Applies micro-randomization to a base frequency (Pitch Drift).
- * Typically +/- 1Hz as per research.
+ * Applies micro-randomization to a base frequency (Pitch Drift) using cents.
+ * Typically +/- 1-2 cents as per research.
  * @param base - Base frequency in Hz
- * @param range - Drift range in Hz (default 1.0)
+ * @param centsRange - Drift range in cents (default 2.0)
  */
-export function applyPitchDrift(base: number, range: number = 1.0): number {
-    return base + (Math.random() * 2 - 1) * range;
+export function applyPitchDrift(base: number, centsRange: number = 2.0): number {
+    const cents = (Math.random() * 2 - 1) * centsRange;
+    return base * Math.pow(2, cents / 1200);
 }
 
 /**
@@ -37,6 +38,37 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
  * @param variance - Variance percentage (e.g. 0.02 for 2%)
  */
 export function applyVariance(base: number, variance: number = 0.02): number {
-    // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
+    // Math.random() * (variance * 2) - variance gives range [-variance, variance]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates an authentic LFSR (Linear Feedback Shift Register) noise buffer.
+ * Emulates the 15-bit digital noise used in TR-909.
+ * Polynomial: x^15 + x^14 + 1
+ * @param context - AudioContext to create the buffer in
+ * @param duration - Duration in seconds
+ */
+export function generateLFSRNoise(context: any, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let state = 0x7FFF; // 15-bit initial state (all ones)
+
+    for (let i = 0; i < bufferSize; i++) {
+        // Feedback bit = bit 14 XOR bit 13 (0-indexed bits of a 15-bit register)
+        const bit14 = (state >> 14) & 1;
+        const bit13 = (state >> 13) & 1;
+        const feedback = bit14 ^ bit13;
+
+        state = ((state << 1) | feedback) & 0x7FFF;
+
+        // Convert to [-1, 1] range
+        // We use bit 0 as the output bit
+        data[i] = ((state & 1) * 2) - 1;
+    }
+
+    return buffer;
 }

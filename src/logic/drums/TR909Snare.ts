@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateLFSRNoise } from '../DrumUtils'
 
 export class TR909Snare {
     private noiseBuffer: AudioBuffer;
@@ -9,17 +9,13 @@ export class TR909Snare {
         // Soft Clipping curve from research
         this.bodyCurve = makeDistortionCurve(15);
 
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5;
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        // Authentic 15-bit LFSR noise for 909 Snappy
+        this.noiseBuffer = generateLFSRNoise(Tone.getContext(), 0.5);
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Snare Body: 2 triangle oscillators fixed at ~160Hz and ~220Hz
         const freq1 = 160;
         const freq2 = 220;
@@ -36,6 +32,7 @@ export class TR909Snare {
         const osc2 = new Tone.Oscillator(toneDrift2 * 2, "triangle");
         osc1.phase = Math.random() * 360;
         osc2.phase = Math.random() * 360;
+
         // Routing with gain compensation to prevent clipping before the shaper
         const preShaperGain = new Tone.Gain(0.5);
         const bodyShaper = new Tone.WaveShaper(this.bodyCurve);
@@ -66,6 +63,7 @@ export class TR909Snare {
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
         const hpf = new Tone.Filter(noiseHPFFreq, "highpass"); // HPF to protect fundamental
+
         // LPF controlled by 'Tone' (pitch parameter here), range 4kHz to 8kHz (research: toneCutoff)
         const toneCutoff = 4000 + pitch * 4000;
         const lpf = new Tone.Filter(applyVariance(toneCutoff, 0.02), "lowpass");
@@ -81,6 +79,8 @@ export class TR909Snare {
 
         osc1.start(time).stop(time + vcaDecay);
         osc2.start(time).stop(time + vcaDecay);
+
+        // disposal is anchored to the noise source (the longest signal component)
         noiseSrc.start(time).stop(time + snappyDecay + 0.1);
 
         osc1.onstop = () => {

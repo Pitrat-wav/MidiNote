@@ -79,6 +79,10 @@ export function SequencerLoop() {
                 }
             }
 
+            if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+            }
+
             triggerDrumWithProb('kick')
             triggerDrumWithProb('snare')
             triggerDrumWithProb('hihat')

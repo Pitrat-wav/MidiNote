@@ -41,9 +41,10 @@ interface DrumState {
     setParams: (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => void
     setKit: (kit: '808' | '909') => void
     setDrive: (drive: number) => void
+    randomizeTechno: () => void
 }
 
-export const useDrumStore = create<DrumState>((set) => ({
+export const useDrumStore = create<DrumState>((set, get) => ({
     kick: { steps: 16, pulses: 4, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
     snare: { steps: 16, pulses: 2, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
     hihat: { steps: 16, pulses: 12, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
@@ -56,7 +57,26 @@ export const useDrumStore = create<DrumState>((set) => ({
         [drum]: { ...state[drum], ...params }
     })),
     setKit: (kit) => set({ kit }),
-    setDrive: (drive) => set({ drive })
+    setDrive: (drive) => set({ drive }),
+    randomizeTechno: () => {
+        const technoPatterns = {
+            kick: { pulses: 4, rotate: 0, probability: 1.0 },
+            snare: { pulses: 4, rotate: 4, probability: 1.0 },
+            hihat: { pulses: 12, rotate: 0, probability: 1.0 },
+            hihatOpen: { pulses: 4, rotate: 2, probability: 1.0 },
+            clap: { pulses: 2, rotate: 4, probability: 1.0 },
+            cowbell: { pulses: 2, rotate: 2, probability: 0.8 }
+        }
+
+        set((state) => {
+            const newState: any = {}
+            Object.entries(technoPatterns).forEach(([drum, params]) => {
+                const currentParams = (state as any)[drum]
+                newState[drum] = { ...currentParams, ...params }
+            })
+            return newState
+        })
+    }
 }))
 
 // Pad Store

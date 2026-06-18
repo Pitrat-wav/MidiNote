@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateLFSRNoise } from '../DrumUtils'
 
 export class TR909Snare {
     private noiseBuffer: AudioBuffer;
@@ -8,18 +8,13 @@ export class TR909Snare {
     constructor(private destination: Tone.ToneAudioNode) {
         // Soft Clipping curve from research
         this.bodyCurve = makeDistortionCurve(15);
-
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5;
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        // Use authentic LFSR noise for 909 Snappy component
+        this.noiseBuffer = generateLFSRNoise(Tone.getContext(), 0.5);
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Snare Body: 2 triangle oscillators fixed at ~160Hz and ~220Hz
         const freq1 = 160;
         const freq2 = 220;
@@ -29,8 +24,8 @@ export class TR909Snare {
         const snappyDecayBase = 0.1 + snappy * 0.4;
         const snappyDecay = applyVariance(snappyDecayBase, 0.02);
         const noiseHPFFreq = applyVariance(1000, 0.02);
-        const toneDrift1 = applyPitchDrift(freq1, 1.0);
-        const toneDrift2 = applyPitchDrift(freq2, 1.0);
+        const toneDrift1 = applyPitchDrift(freq1, 2.0); // +/- 1 cent approx
+        const toneDrift2 = applyPitchDrift(freq2, 2.0);
 
         const osc1 = new Tone.Oscillator(toneDrift1 * 2, "triangle");
         const osc2 = new Tone.Oscillator(toneDrift2 * 2, "triangle");

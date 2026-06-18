@@ -7,7 +7,7 @@ export class TR909Kick {
 
     constructor(private destination: Tone.ToneAudioNode) {
         // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(10);
+        this.bodyCurve = makeDistortionCurve(30); // Increased saturation for "chest punch"
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.05; // 50ms click
@@ -19,6 +19,8 @@ export class TR909Kick {
     }
 
     trigger(time: number, pitch: number, decay: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Kick base frequency is fixed around 50Hz
         const tune = 50;
         // The 'Pitch' parameter on 909 maps to the frequency sweep duration
@@ -28,15 +30,17 @@ export class TR909Kick {
         const decayTime = 0.3 + decay * 0.3;
 
         // Micro-randomization using shared utilities
-        const tuneDrift = applyPitchDrift(tune, 0.5);
+        const tuneDrift = applyPitchDrift(tune, 1.0);
         const vcaDecay = applyVariance(decayTime, 0.02);
-        const noiseFilterFreq = applyVariance(1000, 0.02);
+        const noiseFilterFreq = applyVariance(1500, 0.02); // 1000-2000Hz range from research
 
         // 909 Kick Body: Triangle Oscillator with saturation and Low-Pass smoothing
+        // Triangle wave consists of fundamental and odd harmonics.
         const bodyOsc = new Tone.Oscillator(tuneDrift * 4.7, "triangle");
         bodyOsc.phase = Math.random() * 360;
         const bodyShaper = new Tone.WaveShaper(this.bodyCurve);
         bodyShaper.oversample = '4x';
+        // In the original, the wave is slightly filtered to round it.
         const bodyFilter = new Tone.Filter(1000, "lowpass");
         const bodyGain = new Tone.Gain(0);
 
@@ -53,12 +57,12 @@ export class TR909Kick {
         bodyOsc.frequency.exponentialRampToValueAtTime(endFreq, time + sweepDuration);
 
         // VCA Envelope
-        bodyGain.gain.setValueAtTime(velocity, time);
+        bodyGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
         bodyGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Click Layer (Noise)
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
-        const noiseFilter = new Tone.Filter(noiseFilterFreq, "highpass"); // HPF > 1kHz to avoid phase trap
+        const noiseFilter = new Tone.Filter(noiseFilterFreq, "highpass"); // HPF to avoid phase trap
         const noiseGain = new Tone.Gain(0);
 
         noiseSrc.connect(noiseFilter);
@@ -66,7 +70,7 @@ export class TR909Kick {
         noiseGain.connect(this.destination);
 
         // Ultra short envelope (10-20ms) for the click
-        const clickDecay = applyVariance(0.02, 0.02);
+        const clickDecay = applyVariance(0.015, 0.02);
         noiseGain.gain.setValueAtTime(velocity * 0.7, time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + clickDecay);
 

@@ -15,6 +15,8 @@ export class TR808Snare {
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // pitch maps to tone balance here (balance between low and high modes)
         const toneBalance = pitch;
 
@@ -25,8 +27,8 @@ export class TR808Snare {
         const noiseFilterFreq = applyVariance(1800, 0.02);
 
         // 808 Membrane modes: fixed at ~238Hz and ~476Hz according to research
-        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 1.0), "sine");
-        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 1.0), "sine");
+        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 2.0), "sine");
+        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 2.0), "sine");
         oscLow.phase = Math.random() * 360;
         oscHigh.phase = Math.random() * 360;
 
@@ -40,10 +42,13 @@ export class TR808Snare {
 
         // Independent envelopes for maximum authenticity as per research
         // High mode decays faster (approx 75% of low mode decay)
-        gainLow.gain.setValueAtTime(velocity * (1 - toneBalance), time);
+        const v0_low = Math.max(0.001, velocity * (1 - toneBalance));
+        const v0_high = Math.max(0.001, velocity * toneBalance);
+
+        gainLow.gain.setValueAtTime(v0_low, time);
         gainLow.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
-        gainHigh.gain.setValueAtTime(velocity * toneBalance, time);
+        gainHigh.gain.setValueAtTime(v0_high, time);
         gainHigh.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay * 0.75);
 
         // Snappy Layer
@@ -61,7 +66,7 @@ export class TR808Snare {
         noiseFilter.connect(snappyGain);
         snappyGain.connect(this.destination);
 
-        snappyGain.gain.setValueAtTime(velocity * 0.8, time);
+        snappyGain.gain.setValueAtTime(Math.max(0.001, velocity * 0.8), time);
         snappyGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
         oscLow.start(time).stop(time + vcaDecay);

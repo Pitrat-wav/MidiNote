@@ -63,6 +63,12 @@ export const useAudioStore = create<AudioState>((set, get) => ({
         Tone.Transport.bpm.value = get().bpm
         Tone.Transport.swing = get().swing
 
+        // Sync initial state from instrument store to drum engine
+        const { kit, drive, kick, snare, hihat, hihatOpen, clap, cowbell } = (await import('./instrumentStore')).useDrumStore.getState()
+        drums.syncInternalParams(kit, drive, {
+            kick, snare, hihat, hihatOpen, clap, cowbell
+        })
+
         set({
             isInitialized: true,
             bassSynth: bassSynth,

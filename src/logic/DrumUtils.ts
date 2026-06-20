@@ -40,3 +40,28 @@ export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
 }
+
+/**
+ * Generates an authentic 15-bit pseudo-random digital noise buffer using LFSR.
+ * Used for TR-909 snappy and digital textures.
+ * Polynomial: x^15 + x^14 + 1
+ */
+export function generateLFSRNoise(context: any, duration: number): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // 15-bit state, initialized to non-zero
+
+    for (let i = 0; i < bufferSize; i++) {
+        // Tap at bits 15 and 14 (1-indexed) -> bits 14 and 13 (0-indexed)
+        const bit = ((lfsr >> 14) ^ (lfsr >> 13)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x7FFF;
+
+        // Convert 15-bit state to range [-1, 1]
+        data[i] = (lfsr / 16384.0) - 1.0;
+    }
+
+    return buffer;
+}

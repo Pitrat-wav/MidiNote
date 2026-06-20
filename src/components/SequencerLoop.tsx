@@ -86,6 +86,11 @@ export function SequencerLoop() {
             triggerDrumWithProb('clap')
             triggerDrumWithProb('cowbell')
 
+            // Haptic on downbeat
+            if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+            }
+
             // 2. Bass (Sting logic)
             const bassStep = currentBass.pattern[step]
             const prevBassStep = currentBass.pattern[(step + 15) % 16]

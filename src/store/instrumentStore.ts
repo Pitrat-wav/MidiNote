@@ -41,6 +41,7 @@ interface DrumState {
     setParams: (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => void
     setKit: (kit: '808' | '909') => void
     setDrive: (drive: number) => void
+    applyTechnoTemplate: () => void
 }
 
 export const useDrumStore = create<DrumState>((set) => ({
@@ -56,7 +57,14 @@ export const useDrumStore = create<DrumState>((set) => ({
         [drum]: { ...state[drum], ...params }
     })),
     setKit: (kit) => set({ kit }),
-    setDrive: (drive) => set({ drive })
+    setDrive: (drive) => set({ drive }),
+    applyTechnoTemplate: () => set((state) => ({
+        kick: { ...state.kick, pulses: 4, rotate: 0 },
+        snare: { ...state.snare, pulses: 4, rotate: 4 },
+        hihat: { ...state.hihat, pulses: 12, rotate: 0 },
+        hihatOpen: { ...state.hihatOpen, pulses: 4, rotate: 2 },
+        cowbell: { ...state.cowbell, pulses: 3, rotate: 2, probability: 0.8 }
+    }))
 }))
 
 // Pad Store

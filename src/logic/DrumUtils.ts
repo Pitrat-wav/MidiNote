@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -21,13 +23,14 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
- * Applies micro-randomization to a base frequency (Pitch Drift).
- * Typically +/- 1Hz as per research.
+ * Applies micro-randomization to a base frequency (Pitch Drift) using cents.
+ * Formula: f_new = f_base * Math.pow(2, cents / 1200)
  * @param base - Base frequency in Hz
- * @param range - Drift range in Hz (default 1.0)
+ * @param centsRange - Drift range in cents (default 2.0, meaning +/- 2 cents)
  */
-export function applyPitchDrift(base: number, range: number = 1.0): number {
-    return base + (Math.random() * 2 - 1) * range;
+export function applyPitchDrift(base: number, centsRange: number = 2.0): number {
+    const driftCents = (Math.random() * 2 - 1) * centsRange;
+    return base * Math.pow(2, driftCents / 1200);
 }
 
 /**
@@ -37,6 +40,28 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
  * @param variance - Variance percentage (e.g. 0.02 for 2%)
  */
 export function applyVariance(base: number, variance: number = 0.02): number {
-    // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates an authentic 15-bit LFSR pseudo-random noise buffer.
+ * Polynomial: x^15 + x^14 + 1
+ * @param context - AudioContext to create the buffer
+ * @param duration - Duration in seconds
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // 15-bit register, start with non-zero
+
+    for (let i = 0; i < bufferSize; i++) {
+        const bit = ((reg >> 0) ^ (reg >> 1)) & 1;
+        reg = (reg >> 1) | (bit << 14);
+        data[i] = (bit * 2) - 1;
+    }
+
+    return buffer;
 }

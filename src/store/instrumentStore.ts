@@ -41,6 +41,7 @@ interface DrumState {
     setParams: (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => void
     setKit: (kit: '808' | '909') => void
     setDrive: (drive: number) => void
+    randomizeDrums: () => void
 }
 
 export const useDrumStore = create<DrumState>((set) => ({
@@ -56,7 +57,20 @@ export const useDrumStore = create<DrumState>((set) => ({
         [drum]: { ...state[drum], ...params }
     })),
     setKit: (kit) => set({ kit }),
-    setDrive: (drive) => set({ drive })
+    setDrive: (drive) => set({ drive }),
+    randomizeDrums: () => set((state) => {
+        // Musical randomization logic
+        const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        return {
+            kick: { ...state.kick, pulses: [4, 4, 8, 4, 6].sort(() => Math.random() - 0.5)[0], rotate: 0 },
+            snare: { ...state.snare, pulses: [2, 4, 4, 0, 2].sort(() => Math.random() - 0.5)[0], rotate: 4 },
+            hihat: { ...state.hihat, pulses: [8, 12, 16, 10, 14].sort(() => Math.random() - 0.5)[0], rotate: rand(0, 4) },
+            hihatOpen: { ...state.hihatOpen, pulses: [2, 4, 4, 2, 0].sort(() => Math.random() - 0.5)[0], rotate: rand(0, 8) },
+            clap: { ...state.clap, pulses: [0, 2, 4, 2, 0].sort(() => Math.random() - 0.5)[0], rotate: 4 },
+            cowbell: { ...state.cowbell, pulses: rand(0, 5), rotate: rand(0, 15), probability: 0.5 + Math.random() * 0.4 }
+        };
+    })
 }))
 
 // Pad Store

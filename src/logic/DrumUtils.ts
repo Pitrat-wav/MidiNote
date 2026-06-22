@@ -1,6 +1,36 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) noise buffer.
+ * Based on the characteristic polynomial x^15 + x^14 + 1.
+ * This provides the "digital crunch" characteristic of the TR-909.
+ * @param context - Tone.BaseContext
+ * @param duration - Duration in seconds
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // 15-bit register, all 1s initially
+
+    for (let i = 0; i < bufferSize; i++) {
+        // x^15 + x^14 + 1
+        // bit 14 and bit 13 (0-indexed) are the taps for a 15-bit LFSR
+        let bit = ((reg >> 14) ^ (reg >> 13)) & 1;
+        reg = ((reg << 1) | bit) & 0x7FFF;
+
+        // Output bit 0 as noise
+        data[i] = (reg & 1) ? 1 : -1;
+    }
+
+    return buffer;
+}
 
 /**
  * Creates a soft-clipping saturation curve (hyperbolic tangent approximation).

@@ -1,6 +1,33 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) noise buffer.
+ * Uses the characteristic polynomial x^15 + x^{14} + 1.
+ * This emulates the digital crunch of vintage drum machines like the TR-909.
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // 15-bit seed (non-zero)
+
+    for (let i = 0; i < bufferSize; i++) {
+        // x^15 + x^14 + 1 -> feedback from bits 14 and 13 (0-indexed)
+        const bit = ((lfsr >> 14) ^ (lfsr >> 13)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x7FFF;
+
+        // Convert to bipolar signal [-1, 1]
+        data[i] = ((lfsr & 1) * 2 - 1) * 0.5; // Softened a bit
+    }
+
+    return buffer;
+}
 
 /**
  * Creates a soft-clipping saturation curve (hyperbolic tangent approximation).

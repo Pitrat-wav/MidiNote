@@ -1,6 +1,49 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
+
+/**
+ * Generates an AudioBuffer containing pseudo-random digital noise
+ * using a 15-bit LFSR (characteristic polynomial x^15 + x^14 + 1).
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number = 0.5): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // Initial non-zero state
+
+    for (let i = 0; i < bufferSize; i++) {
+        // x^15 + x^14 + 1
+        // Taps at bit 15 and 14 (1-indexed) -> 14 and 13 (0-indexed)
+        const bit = ((lfsr >> 14) ^ (lfsr >> 13)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x7FFF;
+
+        // Convert bit to signal [-1, 1]
+        data[i] = (lfsr & 1) ? 1 : -1;
+    }
+
+    return buffer;
+}
+
+/**
+ * Generates an AudioBuffer containing white noise.
+ */
+export function generateWhiteNoise(context: Tone.BaseContext, duration: number = 2.0): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+
+    return buffer;
+}
 
 /**
  * Creates a soft-clipping saturation curve (hyperbolic tangent approximation).

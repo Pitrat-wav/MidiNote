@@ -6,8 +6,8 @@ export class TR909Kick {
     private bodyCurve: Float32Array;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        // Soft Clipping curve from research
-        this.bodyCurve = makeDistortionCurve(10);
+        // Soft Clipping curve from research (intensity 30 for aggressive 909)
+        this.bodyCurve = makeDistortionCurve(30);
 
         const sampleRate = Tone.getContext().sampleRate;
         const bufferSize = sampleRate * 0.05; // 50ms click
@@ -58,6 +58,8 @@ export class TR909Kick {
 
         // Click Layer (Noise)
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
+        const randomStart = Math.random() * (this.noiseBuffer.duration * 0.5);
+
         const noiseFilter = new Tone.Filter(noiseFilterFreq, "highpass"); // HPF > 1kHz to avoid phase trap
         const noiseGain = new Tone.Gain(0);
 
@@ -80,7 +82,7 @@ export class TR909Kick {
         pulseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
 
         bodyOsc.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + clickDecay);
+        noiseSrc.start(time, randomStart).stop(time + clickDecay);
         pulseOsc.start(time).stop(time + 0.005);
 
         bodyOsc.onstop = () => {

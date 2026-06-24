@@ -2,14 +2,31 @@ import { useDrumStore, DrumParams } from '../store/instrumentStore'
 import { Knob } from './Knob'
 import { useBassStore, useHarmonyStore } from '../store/instrumentStore'
 import { generateBassPattern } from '../logic/StingGenerator'
-import { Dices } from 'lucide-react'
+import { Dices as DiceIcon } from 'lucide-react'
 import { useAudioStore, AudioState } from '../store/audioStore'
 import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { TransportControls } from './TransportControls'
 
 export function DrumsView() {
-    const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive } = useDrumStore()
+    const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive, randomizeDrums } = useDrumStore()
     const { drumMachine, volumes, setVolume } = useAudioStore()
+
+    const handleRandomize = () => {
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+        randomizeDrums()
+
+        // Sync internal params after randomization
+        if (drumMachine) {
+            const state = useDrumStore.getState()
+            drumMachine.setSaturation(state.drive)
+            const drums: ('kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell')[] = ['kick', 'snare', 'hihat', 'hihatOpen', 'clap', 'cowbell']
+            drums.forEach(d => {
+                drumMachine.setDrumParams(d, state[d].pitch, state[d].decay)
+            })
+        }
+    }
 
     const updateDrum = (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => {
         setParams(drum, params)
@@ -38,6 +55,24 @@ export function DrumsView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 style={{ margin: 0 }}>Настройки</h3>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <button
+                            aria-label="randomize"
+                            onClick={handleRandomize}
+                            style={{
+                                width: '40px',
+                                height: '40px',
+                                borderRadius: '20px',
+                                border: 'none',
+                                background: 'rgba(0,0,0,0.05)',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                color: 'var(--tg-theme-button-color)',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            <DiceIcon size={20} />
+                        </button>
                         <Knob
                             label="DRIVE"
                             value={drive}

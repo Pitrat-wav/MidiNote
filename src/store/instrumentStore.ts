@@ -41,22 +41,37 @@ interface DrumState {
     setParams: (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => void
     setKit: (kit: '808' | '909') => void
     setDrive: (drive: number) => void
+    randomizeDrums: () => void
 }
 
 export const useDrumStore = create<DrumState>((set) => ({
     kick: { steps: 16, pulses: 4, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
-    snare: { steps: 16, pulses: 2, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
+    snare: { steps: 16, pulses: 4, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
     hihat: { steps: 16, pulses: 12, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
     hihatOpen: { steps: 16, pulses: 4, rotate: 2, decay: 0.5, pitch: 0.5, probability: 1.0 },
     clap: { steps: 16, pulses: 2, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
-    cowbell: { steps: 16, pulses: 2, rotate: 2, decay: 0.5, pitch: 0.5, probability: 1.0 },
+    cowbell: { steps: 16, pulses: 3, rotate: 2, decay: 0.5, pitch: 0.5, probability: 0.8 },
     kit: '909',
     drive: 20,
     setParams: (drum, params) => set((state) => ({
         [drum]: { ...state[drum], ...params }
     })),
     setKit: (kit) => set({ kit }),
-    setDrive: (drive) => set({ drive })
+    setDrive: (drive) => set({ drive }),
+    randomizeDrums: () => set((state) => {
+        const rand = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+        const randF = (min: number, max: number) => Math.random() * (max - min) + min;
+
+        return {
+            kick: { ...state.kick, pulses: rand(2, 6), pitch: randF(0.3, 0.7), decay: randF(0.4, 0.8) },
+            snare: { ...state.snare, pulses: rand(2, 8), rotate: rand(0, 15), pitch: randF(0.2, 0.8), decay: randF(0.3, 0.7) },
+            hihat: { ...state.hihat, pulses: rand(8, 14), pitch: randF(0.4, 0.9) },
+            hihatOpen: { ...state.hihatOpen, pulses: rand(2, 6), rotate: rand(0, 15), decay: randF(0.4, 0.7) },
+            clap: { ...state.clap, pulses: rand(0, 4), rotate: rand(0, 15), probability: randF(0.5, 1.0) },
+            cowbell: { ...state.cowbell, pulses: rand(0, 6), rotate: rand(0, 15), probability: randF(0.3, 0.9) },
+            drive: rand(10, 40)
+        }
+    })
 }))
 
 // Pad Store

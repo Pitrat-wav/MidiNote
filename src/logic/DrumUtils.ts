@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -39,4 +41,41 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
 export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates a 2.0 second buffer of white noise.
+ */
+export function generateWhiteNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+/**
+ * Generates a 2.0 second buffer of 15-bit LFSR noise (pseudo-random sequence).
+ * Polynomial: x^15 + x^14 + 1
+ */
+export function generateLFSRNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let lfsr = 0x7FFF; // Initial state (non-zero)
+    for (let i = 0; i < bufferSize; i++) {
+        // x^15 + x^14 + 1
+        // Taps at 15 and 14 (indices 14 and 13)
+        const bit = ((lfsr >> 14) ^ (lfsr >> 13)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x7FFF;
+
+        // Convert to range [-1.0, 1.0]
+        data[i] = (lfsr / 0x3FFF) - 1.0;
+    }
+    return buffer;
 }

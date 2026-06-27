@@ -87,6 +87,14 @@ export class DrumMachine {
         }
     }
 
+    syncInternalParams(kit: '808' | '909', drive: number, drumParams: Record<string, { pitch: number, decay: number }>) {
+        this.setKit(kit)
+        this.setSaturation(drive)
+        for (const [drum, p] of Object.entries(drumParams)) {
+            this.setDrumParams(drum, p.pitch, p.decay)
+        }
+    }
+
     setSaturation(amount: number) {
         this.shaper.curve = makeDistortionCurve(amount)
     }

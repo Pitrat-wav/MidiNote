@@ -58,6 +58,11 @@ export function SequencerLoop() {
             const step = stepRef.current % 16
             const totalStep = stepRef.current
 
+            // Haptic feedback on downbeat
+            if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+            }
+
             // Access current state directly from store to avoid loop restarts
             const currentBass = useBassStore.getState()
             const currentSeq = useSequencerStore.getState()

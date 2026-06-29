@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateLFSRNoise } from '../DrumUtils'
 
 export class TR909Snare {
     private noiseBuffer: AudioBuffer;
@@ -9,17 +9,13 @@ export class TR909Snare {
         // Soft Clipping curve from research
         this.bodyCurve = makeDistortionCurve(15);
 
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5;
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        const context = Tone.getContext();
+        // Authentic 15-bit LFSR noise for 909 Snappy
+        this.noiseBuffer = generateLFSRNoise(context);
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        const safeVelocity = Math.max(0.001, velocity);
         // 909 Snare Body: 2 triangle oscillators fixed at ~160Hz and ~220Hz
         const freq1 = 160;
         const freq2 = 220;
@@ -29,8 +25,8 @@ export class TR909Snare {
         const snappyDecayBase = 0.1 + snappy * 0.4;
         const snappyDecay = applyVariance(snappyDecayBase, 0.02);
         const noiseHPFFreq = applyVariance(1000, 0.02);
-        const toneDrift1 = applyPitchDrift(freq1, 1.0);
-        const toneDrift2 = applyPitchDrift(freq2, 1.0);
+        const toneDrift1 = applyPitchDrift(freq1, 2.0);
+        const toneDrift2 = applyPitchDrift(freq2, 2.0);
 
         const osc1 = new Tone.Oscillator(toneDrift1 * 2, "triangle");
         const osc2 = new Tone.Oscillator(toneDrift2 * 2, "triangle");
@@ -60,7 +56,7 @@ export class TR909Snare {
         osc2.frequency.setValueAtTime(startFreq2, time);
         osc2.frequency.exponentialRampToValueAtTime(toneDrift2, time + sweepTime);
 
-        tonalGain.gain.setValueAtTime(velocity, time);
+        tonalGain.gain.setValueAtTime(safeVelocity, time);
         tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Snappy Layer
@@ -76,12 +72,14 @@ export class TR909Snare {
         lpf.connect(noiseGain);
         noiseGain.connect(this.destination);
 
-        noiseGain.gain.setValueAtTime(velocity * 0.7, time);
+        noiseGain.gain.setValueAtTime(safeVelocity * 0.7, time);
         noiseGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
+
+        const randomStart = Math.random() * (this.noiseBuffer.duration - 0.5);
+        noiseSrc.start(time, randomStart).stop(time + snappyDecay + 0.1);
 
         osc1.start(time).stop(time + vcaDecay);
         osc2.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
 
         osc1.onstop = () => {
             osc1.dispose();

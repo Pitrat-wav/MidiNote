@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -21,13 +23,14 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
- * Applies micro-randomization to a base frequency (Pitch Drift).
- * Typically +/- 1Hz as per research.
+ * Applies micro-randomization to a base frequency (Pitch Drift) using cents.
+ * Formula: f_new = f_base * Math.pow(2, cents / 1200)
  * @param base - Base frequency in Hz
- * @param range - Drift range in Hz (default 1.0)
+ * @param rangeCents - Drift range in cents (default 2.0)
  */
-export function applyPitchDrift(base: number, range: number = 1.0): number {
-    return base + (Math.random() * 2 - 1) * range;
+export function applyPitchDrift(base: number, rangeCents: number = 2.0): number {
+    const cents = (Math.random() * 2 - 1) * rangeCents;
+    return base * Math.pow(2, cents / 1200);
 }
 
 /**
@@ -37,6 +40,38 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
  * @param variance - Variance percentage (e.g. 0.02 for 2%)
  */
 export function applyVariance(base: number, variance: number = 0.02): number {
-    // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates a 2.0s white noise buffer.
+ */
+export function generateWhiteNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+/**
+ * Generates a 15-bit LFSR pseudo-random noise buffer (x^15 + x^14 + 1).
+ * Emulates vintage digital textures (e.g., TR-909 Snappy).
+ */
+export function generateLFSRNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    let lfsr = 0x7FFF; // 15-bit initial state
+
+    for (let i = 0; i < bufferSize; i++) {
+        const bit = ((lfsr >> 14) ^ (lfsr >> 13)) & 1;
+        lfsr = ((lfsr << 1) | bit) & 0x7FFF;
+        data[i] = (lfsr / 16384.0) - 1.0;
+    }
+    return buffer;
 }

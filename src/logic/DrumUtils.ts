@@ -1,6 +1,45 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
+
+/**
+ * Generates a 2.0s buffer of white noise.
+ * @param context - Tone.BaseContext
+ */
+export function generateWhiteNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+/**
+ * Generates a 2.0s buffer of LFSR (15-bit) noise for authentic vintage texture.
+ * Characteristic polynomial: x^15 + x^14 + 1
+ * @param context - Tone.BaseContext
+ */
+export function generateLFSRNoise(context: Tone.BaseContext): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * 2.0;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // Initialize with non-zero
+    for (let i = 0; i < bufferSize; i++) {
+        // x^15 + x^14 + 1
+        const bit = ((reg >> 14) ^ (reg >> 13)) & 1;
+        reg = ((reg << 1) | bit) & 0x7FFF;
+        // Output -1 or 1 based on the bit
+        data[i] = (bit * 2) - 1;
+    }
+    return buffer;
+}
 
 /**
  * Creates a soft-clipping saturation curve (hyperbolic tangent approximation).

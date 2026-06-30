@@ -37,11 +37,11 @@ export class TR808HiHat {
         hpf.connect(this.destination);
 
         // Filter Q values and randomization
-        bpf1.Q.value = 1.5;
-        bpf2.Q.value = 1.5;
+        bpf1.Q.value = applyVariance(1.5, 0.1);
+        bpf2.Q.value = applyVariance(1.5, 0.1);
         bpf1.frequency.value = applyVariance(3440, 0.02);
         bpf2.frequency.value = applyVariance(7100, 0.02);
-        hpf.frequency.value = applyVariance(7000, 0.02);
+        hpf.frequency.value = applyVariance(7000, 0.03);
 
         // Decay: Closed Hat (40-60ms), Open Hat (300-500ms)
         const decayBase = isOpen ? (0.3 + decay * 0.2) : (0.04 + decay * 0.02);

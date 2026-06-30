@@ -75,6 +75,11 @@ export function SequencerLoop() {
                     if (Math.random() < prob) {
                         const velocity = 0.7 + Math.random() * 0.3
                         drumMachine.triggerDrum(id, time, velocity)
+
+                        // Haptic feedback on downbeat (Step 0) for immersion
+                        if (step === 0 && window.Telegram?.WebApp?.HapticFeedback) {
+                            window.Telegram.WebApp.HapticFeedback.impactOccurred('light')
+                        }
                     }
                 }
             }

@@ -1,22 +1,16 @@
 import * as Tone from 'tone'
-import { applyPitchDrift, applyVariance } from '../DrumUtils'
+import { applyPitchDrift, applyVariance, generateWhiteNoise } from '../DrumUtils'
 
 export class TR808Snare {
     private noiseBuffer: AudioBuffer;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5; // 500ms
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        this.noiseBuffer = generateWhiteNoise(Tone.getContext());
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
         // pitch maps to tone balance here (balance between low and high modes)
-        const toneBalance = pitch;
+        const toneBalance = applyVariance(pitch, 0.05);
 
         // Micro-randomization using shared utilities
         const vcaDecay = applyVariance(0.2, 0.02);
@@ -48,6 +42,9 @@ export class TR808Snare {
 
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
+        // Random start offset to avoid "machine-gun" effect
+        const randomStart = Math.random() * (this.noiseBuffer.duration - snappyDecay - 0.2);
+
         // High-pass filter (>1800Hz) to prevent phase trap with tonal body
         // Q = 0.707 (Butterworth)
         const noiseFilter = new Tone.Filter({
@@ -61,12 +58,13 @@ export class TR808Snare {
         noiseFilter.connect(snappyGain);
         snappyGain.connect(this.destination);
 
-        snappyGain.gain.setValueAtTime(velocity * 0.8, time);
+        const snappyVelocity = applyVariance(velocity * 0.8, 0.05);
+        snappyGain.gain.setValueAtTime(snappyVelocity, time);
         snappyGain.gain.exponentialRampToValueAtTime(0.001, time + snappyDecay);
 
         oscLow.start(time).stop(time + vcaDecay);
         oscHigh.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        noiseSrc.start(time, randomStart).stop(time + snappyDecay + 0.1);
 
         // Cleanup
         oscLow.onstop = () => {

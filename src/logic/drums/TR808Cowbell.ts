@@ -17,8 +17,8 @@ export class TR808Cowbell {
         const osc2 = new Tone.Oscillator(freq2, "square");
 
         const mixGain = new Tone.Gain(0.5);
-        const bpf = new Tone.Filter(applyVariance(800, 0.02), "bandpass");
-        const hpf = new Tone.Filter(applyVariance(500, 0.02), "highpass");
+        const bpf = new Tone.Filter(applyVariance(800, 0.03), "bandpass");
+        const hpf = new Tone.Filter(applyVariance(500, 0.03), "highpass");
         const vca = new Tone.Gain(0);
 
         osc1.connect(mixGain);

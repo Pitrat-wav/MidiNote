@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -39,4 +41,41 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
 export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates a white noise buffer.
+ * @param context - Tone.js Audio Context
+ * @param duration - Buffer duration in seconds
+ */
+export function generateWhiteNoise(context: Tone.BaseContext, duration: number = 2.0): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const buffer = context.createBuffer(1, sampleRate * duration, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+/**
+ * Generates a 15-bit LFSR noise buffer (TR-909 style).
+ * Uses polynomial x^15 + x^14 + 1.
+ * @param context - Tone.js Audio Context
+ * @param duration - Buffer duration in seconds
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number = 2.0): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const buffer = context.createBuffer(1, sampleRate * duration, sampleRate);
+    const data = buffer.getChannelData(0);
+    let state = 0x7FFF; // Initial non-zero state
+
+    for (let i = 0; i < data.length; i++) {
+        // x^15 + x^14 + 1 (15-bit)
+        const bit = ((state >> 14) ^ (state >> 13)) & 1;
+        state = ((state << 1) | bit) & 0x7FFF;
+        // Normalize to [-1, 1]
+        data[i] = (state / 16384) - 1.0;
+    }
+    return buffer;
 }

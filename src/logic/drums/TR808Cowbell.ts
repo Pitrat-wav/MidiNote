@@ -7,6 +7,8 @@ export class TR808Cowbell {
     constructor(private destination: Tone.ToneAudioNode) { }
 
     trigger(time: number, pitch: number, decay: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // Core: Dual square wave oscillators from Schmitt trigger matrix
         // Standard frequencies: 540Hz and 800Hz
         const pitchMultiplier = 0.5 + pitch; // Range approx 0.5x to 1.5x
@@ -15,6 +17,8 @@ export class TR808Cowbell {
 
         const osc1 = new Tone.Oscillator(freq1, "square");
         const osc2 = new Tone.Oscillator(freq2, "square");
+        osc1.phase = Math.random() * 360;
+        osc2.phase = Math.random() * 360;
 
         const mixGain = new Tone.Gain(0.5);
         const bpf = new Tone.Filter(applyVariance(800, 0.02), "bandpass");
@@ -30,7 +34,7 @@ export class TR808Cowbell {
 
         const decayTime = applyVariance(0.1 + decay * 0.4, 0.02);
 
-        vca.gain.setValueAtTime(velocity, time);
+        vca.gain.setValueAtTime(Math.max(0.001, velocity), time);
         vca.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(vca);
@@ -38,7 +42,7 @@ export class TR808Cowbell {
         osc1.start(time).stop(time + decayTime);
         osc2.start(time).stop(time + decayTime);
 
-        osc1.onstop = () => {
+        const onEnd = () => {
             osc1.dispose();
             osc2.dispose();
             mixGain.dispose();
@@ -47,6 +51,9 @@ export class TR808Cowbell {
             vca.dispose();
             this.activeGains.delete(vca);
         };
+
+        osc1.onstop = onEnd;
+        setTimeout(onEnd, (decayTime + 0.5) * 1000);
     }
 
     stop(time: number) {

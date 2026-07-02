@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateWhiteNoise } from '../DrumUtils'
 
 export class TR909Kick {
     private noiseBuffer: AudioBuffer;
@@ -8,14 +8,7 @@ export class TR909Kick {
     constructor(private destination: Tone.ToneAudioNode) {
         // Soft Clipping curve from research
         this.bodyCurve = makeDistortionCurve(10);
-
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.05; // 50ms click
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        this.noiseBuffer = generateWhiteNoise(Tone.getContext(), 2.0);
     }
 
     trigger(time: number, pitch: number, decay: number, velocity: number = 0.8) {
@@ -58,6 +51,8 @@ export class TR909Kick {
 
         // Click Layer (Noise)
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
+        // Avoid "machine-gun" effect by randomizing start offset
+        const randomStart = Math.random() * (this.noiseBuffer.duration - 0.1);
         const noiseFilter = new Tone.Filter(noiseFilterFreq, "highpass"); // HPF > 1kHz to avoid phase trap
         const noiseGain = new Tone.Gain(0);
 
@@ -80,7 +75,7 @@ export class TR909Kick {
         pulseGain.gain.exponentialRampToValueAtTime(0.001, time + 0.005);
 
         bodyOsc.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + clickDecay);
+        noiseSrc.start(time, randomStart).stop(time + clickDecay);
         pulseOsc.start(time).stop(time + 0.005);
 
         bodyOsc.onstop = () => {

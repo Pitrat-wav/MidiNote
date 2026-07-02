@@ -8,6 +8,8 @@ export class TR808HiHat {
     constructor(private destination: Tone.ToneAudioNode) { }
 
     trigger(time: number, isOpen: boolean, pitch: number, decay: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // Create nodes
         const mixGain = new Tone.Gain(0.15);
         const bpf1 = new Tone.Filter(3440, "bandpass");
@@ -22,7 +24,7 @@ export class TR808HiHat {
         const oscillators = this.frequencies.map(freq => {
             const driftedFreq = applyPitchDrift(freq * pitchMultiplier, 2.0); // +/- 2Hz drift for hats
             const osc = new Tone.Oscillator(driftedFreq, "square");
-            osc.phase = Math.random() * 360;
+            osc.phase = Math.random() * 360; // Analog phase randomization
             osc.connect(mixGain);
             return osc;
         });
@@ -36,7 +38,7 @@ export class TR808HiHat {
         envGain.connect(hpf);
         hpf.connect(this.destination);
 
-        // Filter Q values and randomization
+        // Filter Q values and randomization from research
         bpf1.Q.value = 1.5;
         bpf2.Q.value = 1.5;
         bpf1.frequency.value = applyVariance(3440, 0.02);
@@ -48,7 +50,7 @@ export class TR808HiHat {
         const decayTime = applyVariance(decayBase, 0.02);
 
         // VCA Envelope
-        envGain.gain.setValueAtTime(velocity, time);
+        envGain.gain.setValueAtTime(Math.max(0.001, velocity), time);
         envGain.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(envGain);
@@ -58,9 +60,8 @@ export class TR808HiHat {
             osc.start(time).stop(time + decayTime);
         });
 
-        // Disposal - Explicitly clean up all 11-12 nodes to prevent memory leaks
-        // We use the first oscillator's onstop event to trigger the cleanup
-        oscillators[0].onstop = () => {
+        // Disposal - Explicitly clean up nodes to prevent memory leaks
+        const onEnd = () => {
             oscillators.forEach(o => o.dispose());
             mixGain.dispose();
             bpf1.dispose();
@@ -69,6 +70,10 @@ export class TR808HiHat {
             hpf.dispose();
             this.activeGains.delete(envGain);
         };
+
+        // Use Tone.Oscillator.onstop for cleanup with a safety timeout
+        oscillators[0].onstop = onEnd;
+        setTimeout(onEnd, (decayTime + 0.5) * 1000);
     }
 
     stop(time: number) {

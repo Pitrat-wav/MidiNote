@@ -41,22 +41,32 @@ interface DrumState {
     setParams: (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => void
     setKit: (kit: '808' | '909') => void
     setDrive: (drive: number) => void
+    randomizeDrums: () => void
 }
 
 export const useDrumStore = create<DrumState>((set) => ({
     kick: { steps: 16, pulses: 4, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
-    snare: { steps: 16, pulses: 2, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
+    snare: { steps: 16, pulses: 4, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
     hihat: { steps: 16, pulses: 12, rotate: 0, decay: 0.5, pitch: 0.5, probability: 1.0 },
     hihatOpen: { steps: 16, pulses: 4, rotate: 2, decay: 0.5, pitch: 0.5, probability: 1.0 },
-    clap: { steps: 16, pulses: 2, rotate: 4, decay: 0.5, pitch: 0.5, probability: 1.0 },
-    cowbell: { steps: 16, pulses: 2, rotate: 2, decay: 0.5, pitch: 0.5, probability: 1.0 },
+    clap: { steps: 16, pulses: 4, rotate: 4, decay: 0.5, pitch: 0.5, probability: 0.8 },
+    cowbell: { steps: 16, pulses: 3, rotate: 2, decay: 0.5, pitch: 0.5, probability: 0.8 },
     kit: '909',
     drive: 20,
     setParams: (drum, params) => set((state) => ({
         [drum]: { ...state[drum], ...params }
     })),
     setKit: (kit) => set({ kit }),
-    setDrive: (drive) => set({ drive })
+    setDrive: (drive) => set({ drive }),
+    randomizeDrums: () => set((state) => ({
+        kick: { ...state.kick, pulses: Math.random() > 0.5 ? 4 : 2, decay: 0.3 + Math.random() * 0.4 },
+        snare: { ...state.snare, pulses: Math.random() > 0.5 ? 4 : 2, decay: 0.3 + Math.random() * 0.4 },
+        hihat: { ...state.hihat, pulses: 8 + Math.floor(Math.random() * 8) },
+        hihatOpen: { ...state.hihatOpen, pulses: 2 + Math.floor(Math.random() * 4) },
+        clap: { ...state.clap, pulses: Math.random() > 0.5 ? 4 : 2, probability: 0.5 + Math.random() * 0.5 },
+        cowbell: { ...state.cowbell, pulses: Math.floor(Math.random() * 6), probability: 0.3 + Math.random() * 0.7 },
+        drive: 10 + Math.floor(Math.random() * 40)
+    }))
 }))
 
 // Pad Store

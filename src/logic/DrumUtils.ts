@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -39,4 +41,40 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
 export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates a 2-second buffer of White Noise.
+ * Pre-generating avoids Math.random() calls during trigger.
+ */
+export function generateWhiteNoise(context: Tone.BaseContext): AudioBuffer {
+    const duration = 2.0;
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+}
+
+/**
+ * Generates an authentic 15-bit LFSR (Linear Feedback Shift Register) Noise.
+ * Used for TR-909 Snappy component. Polynomial: x^15 + x^14 + 1.
+ */
+export function generateLFSRNoise(context: Tone.BaseContext): AudioBuffer {
+    const duration = 2.0;
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // 15-bit register
+    for (let i = 0; i < bufferSize; i++) {
+        const bit = ((reg >> 14) ^ (reg >> 13)) & 1;
+        reg = ((reg << 1) | bit) & 0x7FFF;
+        data[i] = (bit * 2 - 1);
+    }
+    return buffer;
 }

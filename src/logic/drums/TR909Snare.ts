@@ -1,5 +1,5 @@
 import * as Tone from 'tone'
-import { makeDistortionCurve, applyPitchDrift, applyVariance } from '../DrumUtils'
+import { makeDistortionCurve, applyPitchDrift, applyVariance, generateLFSRNoise } from '../DrumUtils'
 
 export class TR909Snare {
     private noiseBuffer: AudioBuffer;
@@ -8,18 +8,12 @@ export class TR909Snare {
     constructor(private destination: Tone.ToneAudioNode) {
         // Soft Clipping curve from research
         this.bodyCurve = makeDistortionCurve(15);
-
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5;
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        // While original used LFSR, research says Math.random() is sufficient for Web Audio API context
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        this.noiseBuffer = generateLFSRNoise(Tone.getContext());
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // 909 Snare Body: 2 triangle oscillators fixed at ~160Hz and ~220Hz
         const freq1 = 160;
         const freq2 = 220;
@@ -64,6 +58,7 @@ export class TR909Snare {
         tonalGain.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
         // Snappy Layer
+        const randomStart = Math.random() * (this.noiseBuffer.duration - 0.5);
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
         const hpf = new Tone.Filter(noiseHPFFreq, "highpass"); // HPF to protect fundamental
         // LPF controlled by 'Tone' (pitch parameter here), range 4kHz to 8kHz (research: toneCutoff)
@@ -81,7 +76,7 @@ export class TR909Snare {
 
         osc1.start(time).stop(time + vcaDecay);
         osc2.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        noiseSrc.start(time, randomStart).stop(time + snappyDecay + 0.1);
 
         osc1.onstop = () => {
             osc1.dispose();

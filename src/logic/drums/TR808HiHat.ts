@@ -8,6 +8,9 @@ export class TR808HiHat {
     constructor(private destination: Tone.ToneAudioNode) { }
 
     trigger(time: number, isOpen: boolean, pitch: number, decay: number, velocity: number = 0.8) {
+        // Early exit if velocity is zero to optimize CPU
+        if (velocity <= 0) return;
+
         // Create nodes
         const mixGain = new Tone.Gain(0.15);
         const bpf1 = new Tone.Filter(3440, "bandpass");
@@ -46,9 +49,10 @@ export class TR808HiHat {
         // Decay: Closed Hat (40-60ms), Open Hat (300-500ms)
         const decayBase = isOpen ? (0.3 + decay * 0.2) : (0.04 + decay * 0.02);
         const decayTime = applyVariance(decayBase, 0.02);
+        const safeVelocity = Math.max(0.001, velocity);
 
         // VCA Envelope
-        envGain.gain.setValueAtTime(velocity, time);
+        envGain.gain.setValueAtTime(safeVelocity, time);
         envGain.gain.exponentialRampToValueAtTime(0.001, time + decayTime);
 
         this.activeGains.add(envGain);

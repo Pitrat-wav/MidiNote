@@ -1,3 +1,5 @@
+import * as Tone from 'tone'
+
 /**
  * Shared DSP utilities for drum synthesis based on research specs.
  */
@@ -21,13 +23,15 @@ export function makeDistortionCurve(amount: number = 20): Float32Array {
 }
 
 /**
- * Applies micro-randomization to a base frequency (Pitch Drift).
- * Typically +/- 1Hz as per research.
+ * Applies micro-randomization to a base frequency (Pitch Drift) using cents.
+ * Typically +/- 1-2 cents as per research.
+ * Formula: f_new = f_base * Math.pow(2, cents / 1200)
  * @param base - Base frequency in Hz
- * @param range - Drift range in Hz (default 1.0)
+ * @param centsRange - Drift range in cents (default 1.5)
  */
-export function applyPitchDrift(base: number, range: number = 1.0): number {
-    return base + (Math.random() * 2 - 1) * range;
+export function applyPitchDrift(base: number, centsRange: number = 1.5): number {
+    const cents = (Math.random() * 2 - 1) * centsRange;
+    return base * Math.pow(2, cents / 1200);
 }
 
 /**
@@ -39,4 +43,44 @@ export function applyPitchDrift(base: number, range: number = 1.0): number {
 export function applyVariance(base: number, variance: number = 0.02): number {
     // Math.random() * 0.04 - 0.02 gives range [-0.02, 0.02]
     return base * (1 + (Math.random() * (variance * 2) - variance));
+}
+
+/**
+ * Generates an authentic 15-bit LFSR pseudo-random noise buffer.
+ * emulates the TR-909 digital noise generator.
+ * Polynomial: x^15 + x^14 + 1
+ */
+export function generateLFSRNoise(context: Tone.BaseContext, duration: number = 2.0): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let reg = 0x7FFF; // 15-bit register, all ones initial state
+
+    for (let i = 0; i < bufferSize; i++) {
+        // 909 LFSR typically runs much faster than sample rate,
+        // but here we generate per sample for the buffer.
+        const bit = ((reg >> 0) ^ (reg >> 1)) & 1;
+        reg = (reg >> 1) | (bit << 14);
+        data[i] = (bit * 2 - 1) * 0.5; // Scale to [-0.5, 0.5]
+    }
+
+    return buffer;
+}
+
+/**
+ * Generates a standard white noise buffer.
+ */
+export function generateWhiteNoise(context: Tone.BaseContext, duration: number = 2.0): AudioBuffer {
+    const sampleRate = context.sampleRate;
+    const bufferSize = sampleRate * duration;
+    const buffer = context.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+    }
+
+    return buffer;
 }

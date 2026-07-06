@@ -5,6 +5,8 @@ export class TR808Kick {
     constructor(private destination: Tone.ToneAudioNode) { }
 
     trigger(time: number, pitch: number, decay: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // pitch: 0.5 -> 52.5Hz, maps to 45-60Hz range
         const tune = 45 + pitch * 15;
         // decay: 0.5 -> 1.7s, maps to 0.4-3.0s range
@@ -18,12 +20,11 @@ export class TR808Kick {
         osc.connect(masterGain);
         masterGain.connect(this.destination);
 
-        // Micro-randomization using shared utilities
-        const tuneDrift = applyPitchDrift(tune, 1.0);
+        // Micro-randomization using shared utilities (cents-based)
+        const tuneDrift = applyPitchDrift(tune, 1.5);
         const finalDecay = applyVariance(decayTime, 0.02);
 
         // Pitch Envelope: Start high (Tune * 2.5) and drop quickly (50ms) to simulate the membrane hit ('tonk')
-        // This rapid sweep generates the punch without needing a separate click oscillator
         const startFreq = tuneDrift * 2.5;
         const endFreq = tuneDrift;
 

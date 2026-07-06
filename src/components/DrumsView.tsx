@@ -1,14 +1,12 @@
 import { useDrumStore, DrumParams } from '../store/instrumentStore'
 import { Knob } from './Knob'
-import { useBassStore, useHarmonyStore } from '../store/instrumentStore'
-import { generateBassPattern } from '../logic/StingGenerator'
 import { Dices } from 'lucide-react'
 import { useAudioStore, AudioState } from '../store/audioStore'
 import { bjorklund, rotateArray } from '../logic/bjorklund'
 import { TransportControls } from './TransportControls'
 
 export function DrumsView() {
-    const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive } = useDrumStore()
+    const { kick, snare, hihat, hihatOpen, clap, kit, drive, setParams, setKit, setDrive, randomizeDrums } = useDrumStore()
     const { drumMachine, volumes, setVolume } = useAudioStore()
 
     const updateDrum = (drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', params: Partial<DrumParams>) => {
@@ -30,6 +28,22 @@ export function DrumsView() {
         if (drumMachine) drumMachine.setSaturation(v)
     }
 
+    const handleRandomize = () => {
+        if (window.Telegram?.WebApp?.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.impactOccurred('medium')
+        }
+        randomizeDrums();
+
+        // Ensure engine is synced immediately
+        if (drumMachine) {
+            const drums: ('kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell')[] = ['kick', 'snare', 'hihat', 'hihatOpen', 'clap', 'cowbell'];
+            drums.forEach(id => {
+                const d = useDrumStore.getState()[id];
+                drumMachine.setDrumParams(id, d.pitch, d.decay);
+            });
+        }
+    }
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <TransportControls title="Драм-машина" />
@@ -38,6 +52,24 @@ export function DrumsView() {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h3 style={{ margin: 0 }}>Настройки</h3>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+                        <button
+                            onClick={handleRandomize}
+                            style={{
+                                background: 'var(--tg-theme-button-color)',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '8px',
+                                width: '36px',
+                                height: '36px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer'
+                            }}
+                            aria-label="randomize"
+                        >
+                            <Dices size={20} />
+                        </button>
                         <Knob
                             label="DRIVE"
                             value={drive}
@@ -72,46 +104,49 @@ export function DrumsView() {
                         { id: 'hihatOpen' as const, label: 'OPEN HAT' },
                         { id: 'clap' as const, label: 'CLAP' },
                         { id: 'cowbell' as const, label: 'COWBELL' }
-                    ].map(d => (
-                        <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', background: 'rgba(0,0,0,0.02)', padding: '12px', borderRadius: '12px' }}>
-                            <div style={{ width: '60px', fontWeight: 'bold', fontSize: '10px' }}>{d.label}</div>
-                            <Knob
-                                label="Пульс"
-                                value={useDrumStore((state) => state[d.id].pulses)}
-                                min={0} max={16} step={1}
-                                onChange={(v) => updateDrum(d.id, { pulses: v })}
-                                size={40}
-                            />
-                            <Knob
-                                label="Tone"
-                                value={useDrumStore((state) => state[d.id].pitch)}
-                                min={0} max={1} step={0.01}
-                                onChange={(v) => updateDrum(d.id, { pitch: v })}
-                                size={40}
-                            />
-                            <Knob
-                                label={d.id === 'snare' ? 'Snappy' : 'Decay'}
-                                value={useDrumStore((state) => state[d.id].decay)}
-                                min={0} max={1} step={0.01}
-                                onChange={(v) => updateDrum(d.id, { decay: v })}
-                                size={40}
-                            />
-                            <Knob
-                                label="PROB"
-                                value={useDrumStore((state) => state[d.id].probability)}
-                                min={0} max={1} step={0.01}
-                                onChange={(v) => updateDrum(d.id, { probability: v })}
-                                size={40}
-                            />
-                            <Knob
-                                label="Vol"
-                                value={volumes[d.id === 'cowbell' ? 'cow' : d.id]}
-                                min={0} max={1} step={0.01}
-                                onChange={(v) => setVolume(d.id === 'cowbell' ? 'cow' : d.id, v)}
-                                size={40}
-                            />
-                        </div>
-                    ))}
+                    ].map(d => {
+                        const currentParams = useDrumStore((state) => state[d.id]);
+                        return (
+                            <div key={d.id} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', background: 'rgba(0,0,0,0.02)', padding: '12px', borderRadius: '12px' }}>
+                                <div style={{ width: '60px', fontWeight: 'bold', fontSize: '10px' }}>{d.label}</div>
+                                <Knob
+                                    label="Пульс"
+                                    value={currentParams.pulses}
+                                    min={0} max={16} step={1}
+                                    onChange={(v) => updateDrum(d.id, { pulses: v })}
+                                    size={40}
+                                />
+                                <Knob
+                                    label="Tone"
+                                    value={currentParams.pitch}
+                                    min={0} max={1} step={0.01}
+                                    onChange={(v) => updateDrum(d.id, { pitch: v })}
+                                    size={40}
+                                />
+                                <Knob
+                                    label={d.id === 'snare' ? 'Snappy' : 'Decay'}
+                                    value={currentParams.decay}
+                                    min={0} max={1} step={0.01}
+                                    onChange={(v) => updateDrum(d.id, { decay: v })}
+                                    size={40}
+                                />
+                                <Knob
+                                    label="PROB"
+                                    value={currentParams.probability}
+                                    min={0} max={1} step={0.01}
+                                    onChange={(v) => updateDrum(d.id, { probability: v })}
+                                    size={40}
+                                />
+                                <Knob
+                                    label="Vol"
+                                    value={volumes[d.id === 'cowbell' ? 'cow' : d.id]}
+                                    min={0} max={1} step={0.01}
+                                    onChange={(v) => setVolume(d.id === 'cowbell' ? 'cow' : d.id, v)}
+                                    size={40}
+                                />
+                            </div>
+                        );
+                    })}
                 </div>
 
                 {/* Pattern Visualizer */}

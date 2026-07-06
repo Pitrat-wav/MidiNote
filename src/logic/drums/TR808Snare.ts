@@ -1,20 +1,16 @@
 import * as Tone from 'tone'
-import { applyPitchDrift, applyVariance } from '../DrumUtils'
+import { applyPitchDrift, applyVariance, generateWhiteNoise } from '../DrumUtils'
 
 export class TR808Snare {
     private noiseBuffer: AudioBuffer;
 
     constructor(private destination: Tone.ToneAudioNode) {
-        const sampleRate = Tone.getContext().sampleRate;
-        const bufferSize = sampleRate * 0.5; // 500ms
-        this.noiseBuffer = Tone.getContext().createBuffer(1, bufferSize, sampleRate);
-        const data = this.noiseBuffer.getChannelData(0);
-        for (let i = 0; i < data.length; i++) {
-            data[i] = Math.random() * 2 - 1;
-        }
+        this.noiseBuffer = generateWhiteNoise(Tone.getContext(), 2.0);
     }
 
     trigger(time: number, pitch: number, snappy: number, velocity: number = 0.8) {
+        if (velocity <= 0) return;
+
         // pitch maps to tone balance here (balance between low and high modes)
         const toneBalance = pitch;
 
@@ -24,9 +20,9 @@ export class TR808Snare {
         const snappyDecay = applyVariance(snappyDecayBase, 0.02);
         const noiseFilterFreq = applyVariance(1800, 0.02);
 
-        // 808 Membrane modes: fixed at ~238Hz and ~476Hz according to research
-        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 1.0), "sine");
-        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 1.0), "sine");
+        // 808 Membrane modes: fixed at ~238Hz and ~476Hz
+        const oscLow = new Tone.Oscillator(applyPitchDrift(238, 1.5), "sine");
+        const oscHigh = new Tone.Oscillator(applyPitchDrift(476, 1.5), "sine");
         oscLow.phase = Math.random() * 360;
         oscHigh.phase = Math.random() * 360;
 
@@ -39,7 +35,6 @@ export class TR808Snare {
         gainHigh.connect(this.destination);
 
         // Independent envelopes for maximum authenticity as per research
-        // High mode decays faster (approx 75% of low mode decay)
         gainLow.gain.setValueAtTime(velocity * (1 - toneBalance), time);
         gainLow.gain.exponentialRampToValueAtTime(0.001, time + vcaDecay);
 
@@ -48,8 +43,8 @@ export class TR808Snare {
 
         // Snappy Layer
         const noiseSrc = new Tone.BufferSource(this.noiseBuffer);
-        // High-pass filter (>1800Hz) to prevent phase trap with tonal body
-        // Q = 0.707 (Butterworth)
+        const randomStart = Math.random() * (this.noiseBuffer.duration - snappyDecay - 0.2);
+
         const noiseFilter = new Tone.Filter({
             frequency: noiseFilterFreq,
             type: "highpass",
@@ -66,7 +61,7 @@ export class TR808Snare {
 
         oscLow.start(time).stop(time + vcaDecay);
         oscHigh.start(time).stop(time + vcaDecay);
-        noiseSrc.start(time).stop(time + snappyDecay + 0.1);
+        noiseSrc.start(time, randomStart).stop(time + snappyDecay + 0.1);
 
         // Cleanup
         oscLow.onstop = () => {

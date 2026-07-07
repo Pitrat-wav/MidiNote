@@ -99,6 +99,17 @@ export class DrumMachine {
         this.params[drum] = { pitch, decay }
     }
 
+    /**
+     * Synchronizes all internal parameters from the store's state.
+     */
+    syncInternalParams(kit: '808' | '909', drive: number, drumParams: any) {
+        this.setKit(kit);
+        this.setSaturation(drive);
+        for (const drumId in drumParams) {
+            this.setDrumParams(drumId, drumParams[drumId].pitch, drumParams[drumId].decay);
+        }
+    }
+
     triggerDrum(drum: 'kick' | 'snare' | 'hihat' | 'hihatOpen' | 'clap' | 'cowbell', time: number, velocity: number = 0.8) {
         const p = this.params[drum]
         const kit808 = this.kit808
